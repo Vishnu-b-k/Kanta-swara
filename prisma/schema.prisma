@@ -1,0 +1,676 @@
+// KantaSwara — Database Schema
+// Multi-Tenant Voice Agent SaaS Platform
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ══════════════════════════════════════════════
+// TENANT & AUTH
+// ══════════════════════════════════════════════
+
+model Tenant {
+  id          String   @id @default(uuid())
+  name        String
+  slug        String   @unique
+  domain      String?  @unique
+  logoUrl     String?
+  plan        TenantPlan @default(FREE)
+  status      TenantStatus @default(ACTIVE)
+  settings    Json?    // Tenant-level configuration
+  maxAgents   Int      @default(5)
+  maxCalls    Int      @default(100) // per month
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  users       User[]
+  agents      Agent[]
+  workflows   Workflow[]
+  leads       Lead[]
+  contacts    Contact[]
+  callSessions CallSession[]
+  documents   Document[]
+  phoneNumbers PhoneNumber[]
+  auditLogs   AuditLog[]
+  eventLogs   EventLog[]
+  webhookConfigs WebhookConfig[]
+  scheduledCalls ScheduledCall[]
+  callbackRequests CallbackRequest[]
+  
+  @@map("tenants")
+}
+
+enum TenantPlan {
+  FREE
+  STARTER
+  PROFESSIONAL
+  ENTERPRISE
+}
+
+enum TenantStatus {
+  ACTIVE
+  SUSPENDED
+  CANCELLED
+}
+
+model User {
+  id                String   @id @default(uuid())
+  tenantId          String
+  supabaseUserId    String   @unique // Supabase Auth UID
+  email             String
+  name              String
+  role              UserRole @default(VIEWER)
+  status            UserStatus @default(ACTIVE)
+  avatar            String?
+  maxConcurrentCalls Int     @default(1)
+  currentCallCount  Int      @default(0)
+  lastLoginAt       DateTime?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  // Relations
+  tenant            Tenant   @relation(fields: [tenantId], references: [id])
+  auditLogs         AuditLog[]
+
+  @@unique([tenantId, email])
+  @@index([tenantId])
+  @@index([supabaseUserId])
+  @@map("users")
+}
+
+enum UserRole {
+  SUPER_ADMIN
+  ADMIN
+  MANAGER
+  AGENT
+  VIEWER
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+}
+
+// ══════════════════════════════════════════════
+// AGENT & WORKFLOW
+// ══════════════════════════════════════════════
+
+model Agent {
+  id            String      @id @default(uuid())
+  tenantId      String
+  name          String
+  description   String?
+  persona       String?     // Agent personality description
+  workflowId    String?
+  voiceConfig   Json        // { voiceId, speed, language, provider }
+  status        AgentStatus @default(DRAFT)
+  phoneNumberId String?     // Assigned phone number
+  settings      Json?       // Agent-level settings
+  deployedAt    DateTime?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  // Relations
+  tenant        Tenant      @relation(fields: [tenantId], references: [id])
+  workflow      Workflow?   @relation(fields: [workflowId], references: [id])
+  phoneNumber   PhoneNumber? @relation(fields: [phoneNumberId], references: [id])
+  callSessions  CallSession[]
+  documents     AgentDocument[]
+  leads         Lead[]
+
+  @@index([tenantId])
+  @@index([tenantId, status])
+  @@map("agents")
+}
+
+enum AgentStatus {
+  DRAFT
+  ACTIVE
+  INACTIVE
+  TESTING
+}
+
+model Workflow {
+  id          String   @id @default(uuid())
+  tenantId    String
+  name        String
+  description String?
+  version     Int      @default(1)
+  definition  Json     // Full workflow JSON (nodes, transitions, intents)
+  status      WorkflowStatus @default(DRAFT)
+  isTemplate  Boolean  @default(false) // System templates
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  tenant      Tenant   @relation(fields: [tenantId], references: [id])
+  agents      Agent[]
+  versions    WorkflowVersion[]
+
+  @@index([tenantId])
+  @@index([tenantId, status])
+  @@map("workflows")
+}
+
+enum WorkflowStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+model WorkflowVersion {
+  id          String   @id @default(uuid())
+  workflowId  String
+  version     Int
+  definition  Json
+  changelog   String?
+  publishedBy String?
+  createdAt   DateTime @default(now())
+
+  workflow    Workflow  @relation(fields: [workflowId], references: [id])
+
+  @@unique([workflowId, version])
+  @@map("workflow_versions")
+}
+
+// ══════════════════════════════════════════════
+// PHONE NUMBERS
+// ══════════════════════════════════════════════
+
+model PhoneNumber {
+  id            String   @id @default(uuid())
+  tenantId      String
+  number        String   @unique // E.164 format
+  provider      String   @default("twilio") // twilio
+  providerSid   String?  // Twilio phone number SID
+  label         String?
+  capabilities  Json?    // { voice: true, sms: true }
+  status        PhoneNumberStatus @default(ACTIVE)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  tenant        Tenant   @relation(fields: [tenantId], references: [id])
+  agents        Agent[]
+
+  @@index([tenantId])
+  @@map("phone_numbers")
+}
+
+enum PhoneNumberStatus {
+  ACTIVE
+  INACTIVE
+  PENDING
+}
+
+// ══════════════════════════════════════════════
+// CALLS & SESSIONS
+// ══════════════════════════════════════════════
+
+model CallSession {
+  id              String   @id @default(uuid())
+  tenantId        String
+  agentId         String
+  workflowId      String?
+  
+  // Call info
+  callDirection   CallDirection
+  callerNumber    String
+  calledNumber    String
+  twilioCallSid   String?
+  livekitRoomName String?
+  
+  // Status
+  status          CallStatus @default(INITIATED)
+  outcome         CallOutcome?
+  endReason       String?
+  
+  // Timing
+  startedAt       DateTime @default(now())
+  answeredAt      DateTime?
+  endedAt         DateTime?
+  duration        Int?     // seconds
+  ringDuration    Int?     // seconds
+  
+  // Conversation
+  turnCount       Int      @default(0)
+  transcript      Json?    // Full conversation transcript
+  summary         String?  // AI-generated call summary
+  sentiment       Sentiment?
+  
+  // Lead
+  leadId          String?
+  
+  // Recording
+  recordingUrl    String?
+  recordingDuration Int?
+  
+  // Retry
+  attemptNumber   Int      @default(1)
+  maxAttempts     Int      @default(3)
+  
+  // Metrics
+  metrics         Json?    // { avgLatency, tokensUsed, etc. }
+  
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  // Relations
+  tenant          Tenant   @relation(fields: [tenantId], references: [id])
+  agent           Agent    @relation(fields: [agentId], references: [id])
+  lead            Lead?    @relation(fields: [leadId], references: [id])
+  checkpoints     SessionCheckpoint[]
+  callLogs        CallLog[]
+  notes           Note[]
+
+  @@index([tenantId])
+  @@index([tenantId, status])
+  @@index([tenantId, agentId])
+  @@index([tenantId, createdAt(sort: Desc)])
+  @@index([tenantId, callerNumber])
+  @@index([twilioCallSid])
+  @@map("call_sessions")
+}
+
+enum CallDirection {
+  INBOUND
+  OUTBOUND
+}
+
+enum CallStatus {
+  SCHEDULED
+  INITIATED
+  RINGING
+  IN_PROGRESS
+  ON_HOLD
+  TRANSFERRING
+  COMPLETED
+  FAILED
+  NO_ANSWER
+  BUSY
+  VOICEMAIL
+  CANCELLED
+}
+
+enum CallOutcome {
+  QUALIFIED
+  NOT_QUALIFIED
+  APPOINTMENT_BOOKED
+  CALLBACK_REQUESTED
+  TRANSFERRED
+  VOICEMAIL_LEFT
+  NO_OUTCOME
+  INFORMATION_PROVIDED
+}
+
+enum Sentiment {
+  POSITIVE
+  NEUTRAL
+  NEGATIVE
+}
+
+model SessionCheckpoint {
+  id          String   @id @default(uuid())
+  sessionId   String
+  tenantId    String
+  turnCount   Int
+  state       Json     // Full OrchestratorSession snapshot
+  createdAt   DateTime @default(now())
+
+  session     CallSession @relation(fields: [sessionId], references: [id])
+
+  @@index([sessionId])
+  @@map("session_checkpoints")
+}
+
+model ScheduledCall {
+  id          String   @id @default(uuid())
+  tenantId    String
+  agentId     String
+  phoneNumber String
+  leadId      String?
+  scheduledAt DateTime
+  status      ScheduledCallStatus @default(PENDING)
+  metadata    Json?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tenant      Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+  @@index([tenantId, scheduledAt])
+  @@map("scheduled_calls")
+}
+
+enum ScheduledCallStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+model CallbackRequest {
+  id          String   @id @default(uuid())
+  tenantId    String
+  sessionId   String?
+  phoneNumber String
+  reason      String
+  priority    CallbackPriority @default(NORMAL)
+  status      CallbackStatus @default(PENDING)
+  context     Json?
+  assignedTo  String?
+  completedAt DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tenant      Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+  @@index([tenantId, status])
+  @@map("callback_requests")
+}
+
+enum CallbackPriority {
+  HIGH
+  NORMAL
+  LOW
+}
+
+enum CallbackStatus {
+  PENDING
+  ASSIGNED
+  COMPLETED
+  CANCELLED
+}
+
+// ══════════════════════════════════════════════
+// CRM — INTERNAL
+// ══════════════════════════════════════════════
+
+model Lead {
+  id          String   @id @default(uuid())
+  tenantId    String
+  agentId     String?
+  
+  // Contact info
+  name        String
+  email       String?
+  phone       String?
+  company     String?
+  
+  // Qualification
+  interest    String?
+  budget      String?
+  timeline    String?
+  score       Int      @default(0)
+  status      LeadStatus @default(NEW)
+  source      LeadSource @default(VOICE_AGENT)
+  
+  // Tracking
+  assignedTo  String?
+  lastContactedAt DateTime?
+  convertedAt DateTime?
+  
+  // Custom fields
+  customFields Json?
+  tags        String[]
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  tenant      Tenant   @relation(fields: [tenantId], references: [id])
+  agent       Agent?   @relation(fields: [agentId], references: [id])
+  callSessions CallSession[]
+  contact     Contact? @relation(fields: [email], references: [email])
+  notes       Note[]
+
+  @@index([tenantId])
+  @@index([tenantId, status])
+  @@index([tenantId, phone])
+  @@index([tenantId, email])
+  @@map("leads")
+}
+
+enum LeadStatus {
+  NEW
+  CONTACTED
+  QUALIFIED
+  NURTURE
+  CONVERTED
+  LOST
+  UNREACHABLE
+}
+
+enum LeadSource {
+  VOICE_AGENT
+  WEB_FORM
+  MANUAL
+  IMPORT
+  API
+}
+
+model Contact {
+  id          String   @id @default(uuid())
+  tenantId    String
+  name        String
+  email       String?  @unique
+  phone       String?
+  company     String?
+  title       String?
+  notes       String?
+  tags        String[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tenant      Tenant   @relation(fields: [tenantId], references: [id])
+  leads       Lead[]
+
+  @@index([tenantId])
+  @@index([tenantId, phone])
+  @@map("contacts")
+}
+
+model CallLog {
+  id          String   @id @default(uuid())
+  tenantId    String
+  sessionId   String
+  type        CallLogType
+  content     String
+  metadata    Json?
+  createdAt   DateTime @default(now())
+
+  session     CallSession @relation(fields: [sessionId], references: [id])
+
+  @@index([sessionId])
+  @@index([tenantId, createdAt(sort: Desc)])
+  @@map("call_logs")
+}
+
+enum CallLogType {
+  SYSTEM       // System events
+  AGENT        // AI agent actions
+  USER         // User-created entries
+  ESCALATION   // Transfer/escalation events
+  ERROR        // Error events
+}
+
+model Note {
+  id          String   @id @default(uuid())
+  tenantId    String
+  sessionId   String?
+  leadId      String?
+  authorId    String?  // User who created the note
+  content     String
+  type        NoteType @default(MANUAL)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  session     CallSession? @relation(fields: [sessionId], references: [id])
+  lead        Lead?    @relation(fields: [leadId], references: [id])
+
+  @@index([tenantId])
+  @@index([sessionId])
+  @@index([leadId])
+  @@map("notes")
+}
+
+enum NoteType {
+  MANUAL       // Manually created by user
+  AI_SUMMARY   // AI-generated summary
+  SYSTEM       // System-generated
+}
+
+// ══════════════════════════════════════════════
+// KNOWLEDGE BASE
+// ══════════════════════════════════════════════
+
+model Document {
+  id          String   @id @default(uuid())
+  tenantId    String
+  name        String
+  description String?
+  fileUrl     String   // Supabase Storage URL
+  fileType    String   // pdf, txt, csv
+  fileSize    Int      // bytes
+  status      DocumentStatus @default(PROCESSING)
+  chunkCount  Int      @default(0)
+  metadata    Json?    // Extracted metadata
+  error       String?  // Processing error message
+  processedAt DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  tenant      Tenant   @relation(fields: [tenantId], references: [id])
+  agents      AgentDocument[]
+
+  @@index([tenantId])
+  @@index([tenantId, status])
+  @@map("documents")
+}
+
+enum DocumentStatus {
+  PROCESSING
+  READY
+  FAILED
+  ARCHIVED
+}
+
+model AgentDocument {
+  id          String   @id @default(uuid())
+  agentId     String
+  documentId  String
+  assignedAt  DateTime @default(now())
+
+  agent       Agent    @relation(fields: [agentId], references: [id])
+  document    Document @relation(fields: [documentId], references: [id])
+
+  @@unique([agentId, documentId])
+  @@map("agent_documents")
+}
+
+// ══════════════════════════════════════════════
+// WEBHOOKS
+// ══════════════════════════════════════════════
+
+model WebhookConfig {
+  id          String   @id @default(uuid())
+  tenantId    String
+  name        String
+  url         String
+  events      String[] // Event types to deliver
+  secret      String   // Webhook signing secret
+  status      WebhookStatus @default(ACTIVE)
+  headers     Json?    // Custom headers
+  retryCount  Int      @default(3)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tenant      Tenant   @relation(fields: [tenantId], references: [id])
+  deliveries  WebhookDelivery[]
+
+  @@index([tenantId])
+  @@map("webhook_configs")
+}
+
+enum WebhookStatus {
+  ACTIVE
+  INACTIVE
+  FAILED
+}
+
+model WebhookDelivery {
+  id          String   @id @default(uuid())
+  webhookId   String
+  eventType   String
+  payload     Json
+  responseCode Int?
+  responseBody String?
+  status      DeliveryStatus @default(PENDING)
+  attemptCount Int     @default(0)
+  deliveredAt DateTime?
+  createdAt   DateTime @default(now())
+
+  webhook     WebhookConfig @relation(fields: [webhookId], references: [id])
+
+  @@index([webhookId])
+  @@index([status])
+  @@map("webhook_deliveries")
+}
+
+enum DeliveryStatus {
+  PENDING
+  DELIVERED
+  FAILED
+}
+
+// ══════════════════════════════════════════════
+// AUDIT & EVENTS
+// ══════════════════════════════════════════════
+
+model AuditLog {
+  id          String   @id @default(uuid())
+  tenantId    String
+  userId      String?
+  action      String   // e.g., "POST /api/agents"
+  resource    String   // e.g., "Agent"
+  resourceId  String?
+  status      String   // "success" or "failure"
+  ip          String?
+  userAgent   String?
+  requestBody Json?    // Sanitized request body
+  errorMessage String?
+  createdAt   DateTime @default(now())
+
+  tenant      Tenant   @relation(fields: [tenantId], references: [id])
+  user        User?    @relation(fields: [userId], references: [id])
+
+  @@index([tenantId, createdAt(sort: Desc)])
+  @@index([tenantId, userId])
+  @@index([tenantId, resource])
+  @@map("audit_logs")
+}
+
+model EventLog {
+  id          String   @id @default(uuid())
+  tenantId    String
+  type        String   // e.g., "call.ended"
+  sessionId   String?
+  payload     Json
+  createdAt   DateTime @default(now())
+
+  tenant      Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId, type])
+  @@index([sessionId])
+  @@index([tenantId, createdAt(sort: Desc)])
+  @@map("event_logs")
+}
