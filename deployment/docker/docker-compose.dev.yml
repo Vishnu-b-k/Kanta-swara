@@ -1,0 +1,48 @@
+# ══════════════════════════════════════════════════════════════
+# KantaSwara — Development Docker Compose
+# ══════════════════════════════════════════════════════════════
+
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: kantaswara-dev-postgres
+    environment:
+      - POSTGRES_USER=kantaswara
+      - POSTGRES_PASSWORD=devpassword
+      - POSTGRES_DB=kantaswara
+    ports:
+      - "5432:5432"
+    volumes:
+      - dev_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kantaswara"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: kantaswara-dev-redis
+    command: redis-server --maxmemory 256mb --maxmemory-policy allkeys-lru
+    ports:
+      - "6379:6379"
+    volumes:
+      - dev_redis_data:/data
+
+  chromadb:
+    image: chromadb/chroma:latest
+    container_name: kantaswara-dev-chromadb
+    environment:
+      - IS_PERSISTENT=TRUE
+      - ANONYMIZED_TELEMETRY=FALSE
+    ports:
+      - "8000:8000"
+    volumes:
+      - dev_chromadb_data:/chroma/chroma
+
+volumes:
+  dev_postgres_data:
+  dev_redis_data:
+  dev_chromadb_data:

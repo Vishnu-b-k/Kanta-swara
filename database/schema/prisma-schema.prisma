@@ -1,0 +1,734 @@
+// ══════════════════════════════════════════════════════════════
+// KantaSwara — Complete PostgreSQL Schema (Prisma)
+// White-Label Multi-Tenant Voice Agent SaaS Platform
+// ══════════════════════════════════════════════════════════════
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ══════════════════════════════════════════════
+// TENANT & ORGANIZATION
+// ══════════════════════════════════════════════
+
+model Organization {
+  id            String             @id @default(uuid())
+  name          String
+  slug          String             @unique
+  domain        String?            @unique
+  logo          String?
+  plan          OrganizationPlan   @default(FREE)
+  status        OrganizationStatus @default(ACTIVE)
+  settings      Json?
+  billingEmail  String?
+  maxAgents     Int                @default(5)
+  maxUsers      Int                @default(10)
+  maxCallsPerMonth Int             @default(1000)
+  currentCallCount Int             @default(0)
+  trialEndsAt   DateTime?
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+
+  users            User[]
+  memberships      Membership[]
+  roles            Role[]
+  agents           Agent[]
+  workflows        Workflow[]
+  workflowNodes    WorkflowNode[]
+  leads            Lead[]
+  calls            Call[]
+  transcripts      Transcript[]
+  documents        Document[]
+  analyticsEvents  AnalyticsEvent[]
+  auditLogs        AuditLog[]
+  phoneNumbers     PhoneNumber[]
+  webhookConfigs   WebhookConfig[]
+  scheduledCalls   ScheduledCall[]
+  callbackRequests CallbackRequest[]
+  contacts         Contact[]
+
+  @@index([slug])
+  @@index([status])
+  @@map("organizations")
+}
+
+enum OrganizationPlan {
+  FREE
+  STARTER
+  PROFESSIONAL
+  ENTERPRISE
+}
+
+enum OrganizationStatus {
+  ACTIVE
+  SUSPENDED
+  CANCELLED
+  TRIAL
+}
+
+// ══════════════════════════════════════════════
+// USERS, ROLES & MEMBERSHIPS
+// ══════════════════════════════════════════════
+
+model User {
+  id              String     @id @default(uuid())
+  orgId           String
+  supabaseUserId  String     @unique
+  email           String
+  name            String
+  avatar          String?
+  status          UserStatus @default(ACTIVE)
+  lastLoginAt     DateTime?
+  lastLoginIp     String?
+  maxConcurrentCalls Int     @default(1)
+  currentCallCount   Int     @default(0)
+  preferences     Json?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  organization    Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  memberships     Membership[]
+  auditLogs       AuditLog[]
+
+  @@unique([orgId, email])
+  @@index([orgId])
+  @@index([supabaseUserId])
+  @@index([email])
+  @@map("users")
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+  PENDING_VERIFICATION
+}
+
+model Role {
+  id          String       @id @default(uuid())
+  orgId       String
+  name        String
+  slug        String
+  description String?
+  permissions Json
+  isSystem    Boolean      @default(false)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  memberships  Membership[]
+
+  @@unique([orgId, slug])
+  @@index([orgId])
+  @@map("roles")
+}
+
+model Membership {
+  id        String           @id @default(uuid())
+  userId    String
+  orgId     String
+  roleId    String
+  status    MembershipStatus @default(ACTIVE)
+  invitedBy String?
+  invitedAt DateTime?
+  joinedAt  DateTime?
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  role         Role         @relation(fields: [roleId], references: [id])
+
+  @@unique([userId, orgId])
+  @@index([orgId])
+  @@index([userId])
+  @@index([roleId])
+  @@map("memberships")
+}
+
+enum MembershipStatus {
+  ACTIVE
+  INVITED
+  SUSPENDED
+  REMOVED
+}
+
+// ══════════════════════════════════════════════
+// AGENTS & VOICE CONFIGURATION
+// ══════════════════════════════════════════════
+
+model Agent {
+  id            String      @id @default(uuid())
+  orgId         String
+  name          String
+  description   String?
+  persona       String?
+  workflowId    String?
+  voiceConfig   Json
+  llmConfig     Json?
+  sttConfig     Json?
+  guardrails    Json?
+  status        AgentStatus @default(DRAFT)
+  phoneNumberId String?
+  settings      Json?
+  deployedAt    DateTime?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  organization  Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  workflow      Workflow?    @relation(fields: [workflowId], references: [id])
+  phoneNumber   PhoneNumber? @relation(fields: [phoneNumberId], references: [id])
+  calls         Call[]
+  documents     AgentDocument[]
+  leads         Lead[]
+
+  @@index([orgId])
+  @@index([orgId, status])
+  @@map("agents")
+}
+
+enum AgentStatus {
+  DRAFT
+  ACTIVE
+  INACTIVE
+  TESTING
+}
+
+// ══════════════════════════════════════════════
+// WORKFLOWS & NODES
+// ══════════════════════════════════════════════
+
+model Workflow {
+  id          String         @id @default(uuid())
+  orgId       String
+  name        String
+  description String?
+  version     Int            @default(1)
+  definition  Json
+  status      WorkflowStatus @default(DRAFT)
+  isTemplate  Boolean        @default(false)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  organization Organization      @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  agents       Agent[]
+  nodes        WorkflowNode[]
+  versions     WorkflowVersion[]
+
+  @@index([orgId])
+  @@index([orgId, status])
+  @@map("workflows")
+}
+
+enum WorkflowStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+model WorkflowNode {
+  id            String       @id @default(uuid())
+  orgId         String
+  workflowId    String
+  nodeKey       String
+  type          NodeType
+  name          String
+  description   String?
+  config        Json
+  position      Json?
+  transitions   Json
+  intents       Json?
+  retryConfig   Json?
+  isEntryPoint  Boolean      @default(false)
+  isExitPoint   Boolean      @default(false)
+  order         Int          @default(0)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  organization  Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  workflow      Workflow     @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+
+  @@unique([workflowId, nodeKey])
+  @@index([orgId])
+  @@index([workflowId])
+  @@map("workflow_nodes")
+}
+
+enum NodeType {
+  GREETING
+  QUESTION
+  RESPONSE
+  CONDITION
+  ACTION
+  TRANSFER
+  VOICEMAIL
+  COLLECT
+  CONFIRM
+  SCHEDULE
+  FAREWELL
+  FALLBACK
+  HOLD
+  CUSTOM
+}
+
+model WorkflowVersion {
+  id          String   @id @default(uuid())
+  workflowId  String
+  version     Int
+  definition  Json
+  changelog   String?
+  publishedBy String?
+  createdAt   DateTime @default(now())
+
+  workflow    Workflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+
+  @@unique([workflowId, version])
+  @@index([workflowId])
+  @@map("workflow_versions")
+}
+
+// ══════════════════════════════════════════════
+// PHONE NUMBERS
+// ══════════════════════════════════════════════
+
+model PhoneNumber {
+  id            String            @id @default(uuid())
+  orgId         String
+  number        String            @unique
+  provider      String            @default("twilio")
+  providerSid   String?
+  label         String?
+  capabilities  Json?
+  status        PhoneNumberStatus @default(ACTIVE)
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  organization  Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  agents        Agent[]
+
+  @@index([orgId])
+  @@map("phone_numbers")
+}
+
+enum PhoneNumberStatus {
+  ACTIVE
+  INACTIVE
+  PENDING
+}
+
+// ══════════════════════════════════════════════
+// CALLS & TRANSCRIPTS
+// ══════════════════════════════════════════════
+
+model Call {
+  id              String       @id @default(uuid())
+  orgId           String
+  agentId         String
+  workflowId      String?
+  direction       CallDirection
+  callerNumber    String
+  calledNumber    String
+  twilioCallSid   String?
+  livekitRoomName String?
+  status          CallStatus   @default(INITIATED)
+  outcome         CallOutcome?
+  endReason       String?
+  startedAt       DateTime     @default(now())
+  answeredAt      DateTime?
+  endedAt         DateTime?
+  duration        Int?
+  ringDuration    Int?
+  talkDuration    Int?
+  turnCount       Int          @default(0)
+  summary         String?
+  sentiment       Sentiment?
+  sentimentScore  Float?
+  leadId          String?
+  recordingUrl    String?
+  recordingDuration Int?
+  attemptNumber   Int          @default(1)
+  maxAttempts     Int          @default(3)
+  parentCallId    String?
+  metrics         Json?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  organization    Organization  @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  agent           Agent         @relation(fields: [agentId], references: [id])
+  lead            Lead?         @relation(fields: [leadId], references: [id])
+  transcripts     Transcript[]
+  callLogs        CallLog[]
+  notes           Note[]
+  checkpoints     SessionCheckpoint[]
+  analyticsEvents AnalyticsEvent[]
+
+  @@index([orgId])
+  @@index([orgId, status])
+  @@index([orgId, agentId])
+  @@index([orgId, createdAt(sort: Desc)])
+  @@index([orgId, callerNumber])
+  @@index([twilioCallSid])
+  @@index([parentCallId])
+  @@map("calls")
+}
+
+enum CallDirection { INBOUND; OUTBOUND }
+enum CallStatus { SCHEDULED; INITIATED; RINGING; IN_PROGRESS; ON_HOLD; TRANSFERRING; COMPLETED; FAILED; NO_ANSWER; BUSY; VOICEMAIL; CANCELLED }
+enum CallOutcome { QUALIFIED; NOT_QUALIFIED; APPOINTMENT_BOOKED; CALLBACK_REQUESTED; TRANSFERRED; VOICEMAIL_LEFT; NO_OUTCOME; INFORMATION_PROVIDED }
+enum Sentiment { POSITIVE; NEUTRAL; NEGATIVE }
+
+model Transcript {
+  id          String          @id @default(uuid())
+  orgId       String
+  callId      String
+  turnNumber  Int
+  role        TranscriptRole
+  content     String
+  audioUrl    String?
+  startTime   Float
+  endTime     Float
+  confidence  Float?
+  intent      String?
+  entities    Json?
+  nodeKey     String?
+  metadata    Json?
+  createdAt   DateTime        @default(now())
+
+  call        Call            @relation(fields: [callId], references: [id], onDelete: Cascade)
+
+  @@index([callId])
+  @@index([callId, turnNumber])
+  @@index([orgId, createdAt(sort: Desc)])
+  @@map("transcripts")
+}
+
+enum TranscriptRole { CUSTOMER; AGENT; SYSTEM }
+
+model SessionCheckpoint {
+  id          String   @id @default(uuid())
+  callId      String
+  orgId       String
+  turnCount   Int
+  state       Json
+  createdAt   DateTime @default(now())
+
+  call        Call     @relation(fields: [callId], references: [id], onDelete: Cascade)
+
+  @@index([callId])
+  @@map("session_checkpoints")
+}
+
+model CallLog {
+  id          String      @id @default(uuid())
+  orgId       String
+  callId      String
+  type        CallLogType
+  content     String
+  metadata    Json?
+  createdAt   DateTime    @default(now())
+
+  call        Call        @relation(fields: [callId], references: [id], onDelete: Cascade)
+
+  @@index([callId])
+  @@index([orgId, createdAt(sort: Desc)])
+  @@map("call_logs")
+}
+
+enum CallLogType { SYSTEM; AGENT; USER; ESCALATION; ERROR }
+
+// ══════════════════════════════════════════════
+// SCHEDULING
+// ══════════════════════════════════════════════
+
+model ScheduledCall {
+  id          String              @id @default(uuid())
+  orgId       String
+  agentId     String
+  phoneNumber String
+  leadId      String?
+  scheduledAt DateTime
+  status      ScheduledCallStatus @default(PENDING)
+  metadata    Json?
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@index([orgId])
+  @@index([orgId, scheduledAt])
+  @@index([status, scheduledAt])
+  @@map("scheduled_calls")
+}
+
+enum ScheduledCallStatus { PENDING; IN_PROGRESS; COMPLETED; FAILED; CANCELLED }
+
+model CallbackRequest {
+  id          String           @id @default(uuid())
+  orgId       String
+  callId      String?
+  phoneNumber String
+  reason      String
+  priority    CallbackPriority @default(NORMAL)
+  status      CallbackStatus   @default(PENDING)
+  context     Json?
+  assignedTo  String?
+  completedAt DateTime?
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  organization Organization   @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@index([orgId])
+  @@index([orgId, status])
+  @@index([status, priority])
+  @@map("callback_requests")
+}
+
+enum CallbackPriority { HIGH; NORMAL; LOW }
+enum CallbackStatus { PENDING; ASSIGNED; COMPLETED; CANCELLED }
+
+// ══════════════════════════════════════════════
+// CRM — LEADS & CONTACTS
+// ══════════════════════════════════════════════
+
+model Lead {
+  id              String     @id @default(uuid())
+  orgId           String
+  agentId         String?
+  name            String
+  email           String?
+  phone           String?
+  company         String?
+  title           String?
+  interest        String?
+  budget          String?
+  timeline        String?
+  score           Int        @default(0)
+  status          LeadStatus @default(NEW)
+  source          LeadSource @default(VOICE_AGENT)
+  assignedTo      String?
+  lastContactedAt DateTime?
+  convertedAt     DateTime?
+  lostReason      String?
+  customFields    Json?
+  tags            String[]
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  organization    Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  agent           Agent?       @relation(fields: [agentId], references: [id])
+  calls           Call[]
+  contact         Contact?     @relation(fields: [email], references: [email])
+  notes           Note[]
+
+  @@index([orgId])
+  @@index([orgId, status])
+  @@index([orgId, phone])
+  @@index([orgId, email])
+  @@index([orgId, score(sort: Desc)])
+  @@map("leads")
+}
+
+enum LeadStatus { NEW; CONTACTED; QUALIFIED; NURTURE; CONVERTED; LOST; UNREACHABLE }
+enum LeadSource { VOICE_AGENT; WEB_FORM; MANUAL; IMPORT; API }
+
+model Contact {
+  id          String   @id @default(uuid())
+  orgId       String
+  name        String
+  email       String?  @unique
+  phone       String?
+  company     String?
+  title       String?
+  notes       String?
+  tags        String[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  leads        Lead[]
+
+  @@index([orgId])
+  @@index([orgId, phone])
+  @@map("contacts")
+}
+
+model Note {
+  id          String   @id @default(uuid())
+  orgId       String
+  callId      String?
+  leadId      String?
+  authorId    String?
+  content     String
+  type        NoteType @default(MANUAL)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  call        Call?    @relation(fields: [callId], references: [id])
+  lead        Lead?    @relation(fields: [leadId], references: [id])
+
+  @@index([orgId])
+  @@index([callId])
+  @@index([leadId])
+  @@map("notes")
+}
+
+enum NoteType { MANUAL; AI_SUMMARY; SYSTEM }
+
+// ══════════════════════════════════════════════
+// KNOWLEDGE BASE
+// ══════════════════════════════════════════════
+
+model Document {
+  id          String         @id @default(uuid())
+  orgId       String
+  name        String
+  description String?
+  fileUrl     String
+  fileType    String
+  fileSize    Int
+  status      DocumentStatus @default(PROCESSING)
+  chunkCount  Int            @default(0)
+  metadata    Json?
+  error       String?
+  processedAt DateTime?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  organization Organization    @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  agents       AgentDocument[]
+
+  @@index([orgId])
+  @@index([orgId, status])
+  @@map("documents")
+}
+
+enum DocumentStatus { PROCESSING; READY; FAILED; ARCHIVED }
+
+model AgentDocument {
+  id          String   @id @default(uuid())
+  agentId     String
+  documentId  String
+  assignedAt  DateTime @default(now())
+
+  agent       Agent    @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  document    Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@unique([agentId, documentId])
+  @@map("agent_documents")
+}
+
+// ══════════════════════════════════════════════
+// ANALYTICS
+// ══════════════════════════════════════════════
+
+model AnalyticsEvent {
+  id          String   @id @default(uuid())
+  orgId       String
+  callId      String?
+  agentId     String?
+  workflowId  String?
+  eventType   String
+  eventData   Json
+  nodeKey     String?
+  intent      String?
+  duration    Int?
+  timestamp   DateTime @default(now())
+
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  call         Call?         @relation(fields: [callId], references: [id])
+
+  @@index([orgId, eventType])
+  @@index([orgId, timestamp(sort: Desc)])
+  @@index([orgId, callId])
+  @@index([orgId, agentId, timestamp(sort: Desc)])
+  @@index([orgId, workflowId, nodeKey])
+  @@index([eventType, timestamp(sort: Desc)])
+  @@map("analytics_events")
+}
+
+// ══════════════════════════════════════════════
+// AUDIT LOGS
+// ══════════════════════════════════════════════
+
+model AuditLog {
+  id           String   @id @default(uuid())
+  orgId        String
+  userId       String?
+  action       String
+  resource     String
+  resourceId   String?
+  status       String
+  statusCode   Int?
+  ip           String?
+  userAgent    String?
+  requestBody  Json?
+  responseTime Int?
+  errorMessage String?
+  changes      Json?
+  createdAt    DateTime @default(now())
+
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  user         User?        @relation(fields: [userId], references: [id])
+
+  @@index([orgId, createdAt(sort: Desc)])
+  @@index([orgId, userId])
+  @@index([orgId, resource])
+  @@index([orgId, action])
+  @@map("audit_logs")
+}
+
+// ══════════════════════════════════════════════
+// WEBHOOKS
+// ══════════════════════════════════════════════
+
+model WebhookConfig {
+  id          String        @id @default(uuid())
+  orgId       String
+  name        String
+  url         String
+  events      String[]
+  secret      String
+  status      WebhookStatus @default(ACTIVE)
+  headers     Json?
+  retryCount  Int           @default(3)
+  failureCount Int          @default(0)
+  lastDeliveredAt DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  organization Organization      @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  deliveries   WebhookDelivery[]
+
+  @@index([orgId])
+  @@map("webhook_configs")
+}
+
+enum WebhookStatus { ACTIVE; INACTIVE; FAILED }
+
+model WebhookDelivery {
+  id           String         @id @default(uuid())
+  webhookId    String
+  eventType    String
+  payload      Json
+  responseCode Int?
+  responseBody String?
+  status       DeliveryStatus @default(PENDING)
+  attemptCount Int            @default(0)
+  nextRetryAt  DateTime?
+  deliveredAt  DateTime?
+  createdAt    DateTime       @default(now())
+
+  webhook      WebhookConfig  @relation(fields: [webhookId], references: [id], onDelete: Cascade)
+
+  @@index([webhookId])
+  @@index([status])
+  @@map("webhook_deliveries")
+}
+
+enum DeliveryStatus { PENDING; DELIVERED; FAILED; RETRYING }
