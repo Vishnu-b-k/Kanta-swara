@@ -13,7 +13,7 @@
 | **Tagline** | "The Voice of Intelligent Business" |
 | **Program** | Master of Computer Applications (MCA) |
 | **Semester** | IV Semester — Specialized Project Development |
-| **Institution** | [University Name] |
+| **Institution** | Christ Deemed To Be University |
 | **Branch** | Slaven |
 | **Repository** | https://github.com/Vishnu-b-k/Kanta-swara |
 
