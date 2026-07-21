@@ -1,5 +1,10 @@
-// KantaSwara — Database Schema
+// =============================================================================
+// KantaSwara — Prisma Schema
 // Multi-Tenant Voice Agent SaaS Platform
+// =============================================================================
+// Used by: NestJS backend (runtime) + Prisma Migrate (schema management)
+// Database: PostgreSQL (Supabase)
+// =============================================================================
 
 generator client {
   provider = "prisma-client-js"
@@ -673,4 +678,745 @@ model EventLog {
   @@index([sessionId])
   @@index([tenantId, createdAt(sort: Desc)])
   @@map("event_logs")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Enums
+// ─────────────────────────────────────────────────────────────────────────────
+
+enum UserRole {
+  super_admin
+  solutions_admin
+  org_admin
+  manager
+  agent
+  viewer
+}
+
+enum AgentStatus {
+  active
+  inactive
+  draft
+  error
+}
+
+enum WorkflowStatus {
+  draft
+  published
+  archived
+}
+
+enum CallDirection {
+  inbound
+  outbound
+}
+
+enum CallOutcome {
+  completed
+  transferred
+  voicemail
+  abandoned
+  failed
+}
+
+enum LeadStatus {
+  new
+  contacted
+  qualified
+  converted
+  lost
+}
+
+enum AuditAction {
+  create
+  update
+  delete
+  login
+  logout
+  password_reset
+  role_change
+  settings_change
+}
+
+enum SubscriptionStatus {
+  active
+  past_due
+  canceled
+  suspended
+}
+
+enum InvoiceStatus {
+  draft
+  open
+  paid
+  overdue
+  void
+  uncollectible
+}
+
+enum PaymentStatus {
+  pending
+  paid
+  partially_paid
+  overdue
+  refunded
+}
+
+enum QuotationStatus {
+  draft
+  sent
+  approved
+  rejected
+  expired
+  invoiced
+}
+
+enum ServiceStatus {
+  pending
+  in_progress
+  delivered
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Organization
+// ─────────────────────────────────────────────────────────────────────────────
+
+model Organization {
+  id                 String    @id @default(uuid())
+  name               String
+  slug               String    @unique
+  logoUrl            String?   @map("logo_url")
+  plan               String    @default("free")
+  maxAgents          Int       @default(5) @map("max_agents")
+  maxConcurrentCalls Int       @default(10) @map("max_concurrent_calls")
+  stripeCustomerId   String?   @map("stripe_customer_id")
+  settings           Json      @default("{}")
+  status             String    @default("pending_approval")
+  approvalStatus     String    @default("pending") @map("approval_status")
+  approvedBy         String?   @map("approved_by")
+  approvedAt         DateTime? @map("approved_at")
+  rejectedAt         DateTime? @map("rejected_at")
+  rejectionReason    String?   @map("rejection_reason")
+  reviewNotes        String?   @map("review_notes")
+  reviewerId         String?   @map("reviewer_id")
+  activationDate     DateTime? @map("activation_date")
+
+  isActive  Boolean   @default(true) @map("is_active")
+  deletedAt DateTime? @map("deleted_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+
+  // Relations
+  profiles       UserProfile[]
+  agents         Agent[]
+  workflows      Workflow[]
+  knowledgeBases KnowledgeBase[]
+  crmLeads       CRMLead[]
+  conversations  Conversation[]
+  analytics      Analytics[]
+  settings_rel   OrgSettings[]
+  auditLogs      AuditLog[]
+
+  // Billing Relations
+  subscription         OrganizationSubscription?
+  invoices             Invoice[]
+  quotations           Quotation[]
+  professionalServices ProfessionalService[]
+  voiceUsages          VoiceUsage[]
+  usageReports         UsageReport[]
+
+  @@map("organizations")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// User Profile (linked 1:1 to auth.users)
+// ─────────────────────────────────────────────────────────────────────────────
+
+model UserProfile {
+  id             String    @id // Same as auth.users.id
+  organizationId String    @map("organization_id")
+  fullName       String    @map("full_name")
+  email          String    @unique
+  avatarUrl      String?   @map("avatar_url")
+  role           UserRole  @default(org_admin)
+  phone          String?
+  isActive       Boolean   @default(true) @map("is_active")
+  lastSeenAt     DateTime? @map("last_seen_at")
+  deletedAt      DateTime? @map("deleted_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  // Relations
+  organization Organization @relation(fields: [organizationId], references: [id])
+  auditLogs    AuditLog[]
+
+  @@index([organizationId])
+  @@index([email])
+  @@map("profiles")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Agent
+// ─────────────────────────────────────────────────────────────────────────────
+
+model Agent {
+  id               String      @id @default(uuid())
+  organizationId   String      @map("organization_id")
+  name             String
+  description      String?
+  status           AgentStatus @default(draft)
+  workflowId       String?     @map("workflow_id")
+  voiceConfig      Json        @map("voice_config")
+  greeting         String
+  systemPrompt     String      @map("system_prompt") @db.Text
+  knowledgeBaseIds String[]    @map("knowledge_base_ids")
+  activeCalls      Int         @default(0) @map("active_calls")
+  totalCalls       Int         @default(0) @map("total_calls")
+  avgCallDuration  Float       @default(0) @map("avg_call_duration")
+  successRate      Float       @default(0) @map("success_rate")
+  deployedAt       DateTime?   @map("deployed_at")
+  deletedAt        DateTime?   @map("deleted_at")
+  createdAt        DateTime    @default(now()) @map("created_at")
+  updatedAt        DateTime    @updatedAt @map("updated_at")
+
+  // Relations
+  organization  Organization   @relation(fields: [organizationId], references: [id])
+  workflow      Workflow?      @relation(fields: [workflowId], references: [id])
+  conversations Conversation[]
+  analytics     Analytics[]
+
+  @@index([organizationId])
+  @@index([organizationId, status])
+  @@map("agents")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Workflow
+// ─────────────────────────────────────────────────────────────────────────────
+
+model Workflow {
+  id              String         @id @default(uuid())
+  organizationId  String         @map("organization_id")
+  name            String
+  description     String?
+  status          WorkflowStatus @default(draft)
+  contract        Json // WorkflowContract JSON
+  version         Int            @default(1)
+  lastPublishedAt DateTime?      @map("last_published_at")
+  deletedAt       DateTime?      @map("deleted_at")
+  createdAt       DateTime       @default(now()) @map("created_at")
+  updatedAt       DateTime       @updatedAt @map("updated_at")
+
+  // Relations
+  organization Organization @relation(fields: [organizationId], references: [id])
+  agents       Agent[]
+
+  @@index([organizationId])
+  @@index([organizationId, status])
+  @@map("workflows")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Knowledge Base
+// ─────────────────────────────────────────────────────────────────────────────
+
+model KnowledgeBase {
+  id             String    @id @default(uuid())
+  organizationId String    @map("organization_id")
+  name           String
+  description    String?
+  documentCount  Int       @default(0) @map("document_count")
+  totalSizeBytes BigInt    @default(0) @map("total_size_bytes")
+  deletedAt      DateTime? @map("deleted_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  // Relations
+  organization Organization        @relation(fields: [organizationId], references: [id])
+  documents    KnowledgeDocument[]
+
+  @@index([organizationId])
+  @@map("knowledge_bases")
+}
+
+model KnowledgeDocument {
+  id              String    @id @default(uuid())
+  knowledgeBaseId String    @map("knowledge_base_id")
+  organizationId  String    @map("organization_id")
+  name            String
+  mimeType        String    @map("mime_type")
+  sizeBytes       BigInt    @map("size_bytes")
+  storageKey      String    @map("storage_key")
+  status          String    @default("processing")
+  metadata        Json      @default("{}")
+  deletedAt       DateTime? @map("deleted_at")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  knowledgeBase KnowledgeBase @relation(fields: [knowledgeBaseId], references: [id])
+
+  @@index([knowledgeBaseId])
+  @@index([organizationId])
+  @@map("knowledge_documents")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// CRM Lead
+// ─────────────────────────────────────────────────────────────────────────────
+
+model CRMLead {
+  id             String     @id @default(uuid())
+  organizationId String     @map("organization_id")
+  name           String
+  phone          String
+  email          String?
+  status         LeadStatus @default(new)
+  source         String?
+  notes          String?    @db.Text
+  metadata       Json       @default("{}")
+  deletedAt      DateTime?  @map("deleted_at")
+  createdAt      DateTime   @default(now()) @map("created_at")
+  updatedAt      DateTime   @updatedAt @map("updated_at")
+
+  // Relations
+  organization  Organization   @relation(fields: [organizationId], references: [id])
+  conversations Conversation[]
+
+  @@index([organizationId])
+  @@index([organizationId, status])
+  @@index([phone])
+  @@map("crm_leads")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Conversation (Call Record)
+// ─────────────────────────────────────────────────────────────────────────────
+
+model Conversation {
+  id              String        @id @default(uuid())
+  organizationId  String        @map("organization_id")
+  agentId         String        @map("agent_id")
+  leadId          String?       @map("lead_id")
+  direction       CallDirection
+  callerNumber    String        @map("caller_number")
+  callerName      String?       @map("caller_name")
+  status          String        @default("active")
+  startedAt       DateTime      @map("started_at")
+  endedAt         DateTime?     @map("ended_at")
+  durationSeconds Int           @default(0) @map("duration_seconds")
+  transcript      Json[]        @default([])
+  sentiment       String?
+  outcome         CallOutcome?
+  recordingUrl    String?       @map("recording_url")
+  metadata        Json          @default("{}")
+  deletedAt       DateTime?     @map("deleted_at")
+  createdAt       DateTime      @default(now()) @map("created_at")
+  updatedAt       DateTime      @updatedAt @map("updated_at")
+
+  // Relations
+  organization Organization @relation(fields: [organizationId], references: [id])
+  agent        Agent        @relation(fields: [agentId], references: [id])
+  lead         CRMLead?     @relation(fields: [leadId], references: [id])
+
+  @@index([organizationId])
+  @@index([organizationId, agentId])
+  @@index([organizationId, startedAt])
+  @@index([leadId])
+  @@map("conversations")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Analytics (daily aggregations)
+// ─────────────────────────────────────────────────────────────────────────────
+
+model Analytics {
+  id                 String   @id @default(uuid())
+  organizationId     String   @map("organization_id")
+  agentId            String?  @map("agent_id")
+  date               DateTime @db.Date
+  totalCalls         Int      @default(0) @map("total_calls")
+  answeredCalls      Int      @default(0) @map("answered_calls")
+  avgDurationSeconds Float    @default(0) @map("avg_duration_seconds")
+  successRate        Float    @default(0) @map("success_rate")
+  sentimentPositive  Int      @default(0) @map("sentiment_positive")
+  sentimentNeutral   Int      @default(0) @map("sentiment_neutral")
+  sentimentNegative  Int      @default(0) @map("sentiment_negative")
+  metadata           Json     @default("{}")
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  organization Organization @relation(fields: [organizationId], references: [id])
+  agent        Agent?       @relation(fields: [agentId], references: [id])
+
+  @@unique([organizationId, agentId, date])
+  @@index([organizationId, date])
+  @@map("analytics")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Organization Settings
+// ─────────────────────────────────────────────────────────────────────────────
+
+model OrgSettings {
+  id             String   @id @default(uuid())
+  organizationId String   @unique @map("organization_id")
+  timezone       String   @default("UTC")
+  language       String   @default("en")
+  webhookUrl     String?  @map("webhook_url")
+  webhookSecret  String?  @map("webhook_secret")
+  customDomain   String?  @map("custom_domain")
+  branding       Json     @default("{}")
+  notifications  Json     @default("{}")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+
+  @@map("org_settings")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Audit Log (immutable — no updates, no soft delete)
+// ─────────────────────────────────────────────────────────────────────────────
+
+model AuditLog {
+  id             String      @id @default(uuid())
+  organizationId String      @map("organization_id")
+  userId         String      @map("user_id")
+  action         AuditAction
+  resourceType   String      @map("resource_type")
+  resourceId     String?     @map("resource_id")
+  oldValues      Json?       @map("old_values")
+  newValues      Json?       @map("new_values")
+  ipAddress      String?     @map("ip_address")
+  userAgent      String?     @map("user_agent")
+  createdAt      DateTime    @default(now()) @map("created_at")
+
+  // Relations
+  organization Organization @relation(fields: [organizationId], references: [id])
+  user         UserProfile  @relation(fields: [userId], references: [id])
+
+  @@index([organizationId, createdAt])
+  @@index([userId])
+  @@index([resourceType, resourceId])
+  @@map("audit_logs")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Billing & Subscriptions
+// ─────────────────────────────────────────────────────────────────────────────
+
+model SubscriptionPlan {
+  id                String   @id @default(uuid())
+  name              String // Starter, Growth, Enterprise, Custom
+  priceMonthly      Decimal  @map("price_monthly")
+  maxAgents         Int      @map("max_agents")
+  includedMinutes   Int      @map("included_minutes")
+  maxTeamMembers    Int      @map("max_team_members")
+  storageLimitGB    Int      @map("storage_limit_gb")
+  apiRateLimit      Int      @map("api_rate_limit")
+  supportLevel      String   @map("support_level")
+  overageRatePerMin Decimal  @map("overage_rate_per_min")
+  isActive          Boolean  @default(true) @map("is_active")
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  organizations OrganizationSubscription[]
+
+  @@map("subscription_plans")
+}
+
+model OrganizationSubscription {
+  id                 String             @id @default(uuid())
+  organizationId     String             @unique @map("organization_id")
+  planId             String             @map("plan_id")
+  status             SubscriptionStatus @default(active)
+  currentPeriodStart DateTime           @map("current_period_start")
+  currentPeriodEnd   DateTime           @map("current_period_end")
+  cancelAtPeriodEnd  Boolean            @default(false) @map("cancel_at_period_end")
+  renewalDate        DateTime           @map("renewal_date")
+  createdAt          DateTime           @default(now()) @map("created_at")
+  updatedAt          DateTime           @updatedAt @map("updated_at")
+
+  plan         SubscriptionPlan @relation(fields: [planId], references: [id])
+  organization Organization     @relation(fields: [organizationId], references: [id])
+
+  @@map("organization_subscriptions")
+}
+
+model Invoice {
+  id                 String        @id @default(uuid())
+  invoiceNumber      String        @unique @map("invoice_number")
+  organizationId     String        @map("organization_id")
+  type               String // SUBSCRIPTION, IMPLEMENTATION, USAGE, PROFESSIONAL_SERVICE
+  billingPeriodStart DateTime?     @map("billing_period_start")
+  billingPeriodEnd   DateTime?     @map("billing_period_end")
+  subtotal           Decimal
+  taxTotal           Decimal       @map("tax_total")
+  discountTotal      Decimal       @map("discount_total")
+  totalAmount        Decimal       @map("total_amount")
+  status             InvoiceStatus @default(draft)
+  dueDate            DateTime      @map("due_date")
+  paymentStatus      PaymentStatus @default(pending) @map("payment_status")
+  createdAt          DateTime      @default(now()) @map("created_at")
+  updatedAt          DateTime      @updatedAt @map("updated_at")
+
+  items        InvoiceItem[]
+  payments     Payment[]
+  organization Organization  @relation(fields: [organizationId], references: [id])
+
+  @@index([organizationId])
+  @@map("invoices")
+}
+
+model InvoiceItem {
+  id          String   @id @default(uuid())
+  invoiceId   String   @map("invoice_id")
+  description String
+  quantity    Decimal
+  unitPrice   Decimal  @map("unit_price")
+  amount      Decimal
+  type        String // PLAN_FEE, OVERAGE_MINUTES, IMPLEMENTATION_FEE, SERVICE_FEE
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  invoice Invoice @relation(fields: [invoiceId], references: [id])
+
+  @@index([invoiceId])
+  @@map("invoice_items")
+}
+
+model Payment {
+  id            String        @id @default(uuid())
+  invoiceId     String        @map("invoice_id")
+  amount        Decimal
+  paymentDate   DateTime      @map("payment_date")
+  paymentMethod String        @map("payment_method")
+  transactionId String?       @map("transaction_id")
+  status        PaymentStatus @default(pending)
+  createdAt     DateTime      @default(now()) @map("created_at")
+  updatedAt     DateTime      @updatedAt @map("updated_at")
+
+  invoice Invoice @relation(fields: [invoiceId], references: [id])
+
+  @@index([invoiceId])
+  @@map("payments")
+}
+
+model Quotation {
+  id               String          @id @default(uuid())
+  organizationId   String          @map("organization_id")
+  requestedService String          @map("requested_service")
+  estimatedCost    Decimal         @map("estimated_cost")
+  discount         Decimal         @default(0)
+  tax              Decimal         @default(0)
+  totalAmount      Decimal         @map("total_amount")
+  validUntil       DateTime        @map("valid_until")
+  status           QuotationStatus @default(draft)
+  invoiceId        String?         @map("invoice_id")
+  createdAt        DateTime        @default(now()) @map("created_at")
+  updatedAt        DateTime        @updatedAt @map("updated_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+
+  @@index([organizationId])
+  @@map("quotations")
+}
+
+model ProfessionalService {
+  id             String        @id @default(uuid())
+  organizationId String        @map("organization_id")
+  quotationId    String        @map("quotation_id")
+  serviceType    String        @map("service_type") // CRM_INTEGRATION, PROMPT_OPTIMIZATION, etc.
+  status         ServiceStatus @default(pending)
+  createdAt      DateTime      @default(now()) @map("created_at")
+  updatedAt      DateTime      @updatedAt @map("updated_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+
+  @@index([organizationId])
+  @@map("professional_services")
+}
+
+model VoiceUsage {
+  id               String   @id @default(uuid())
+  organizationId   String   @map("organization_id")
+  agentId          String   @map("agent_id")
+  callId           String   @map("call_id")
+  type             String // INCOMING, OUTGOING
+  durationSeconds  Int      @map("duration_seconds")
+  sttUsage         Int?     @map("stt_usage")
+  ttsUsage         Int?     @map("tts_usage")
+  llmTokens        Int?     @map("llm_tokens")
+  providerCost     Decimal? @map("provider_cost") // Underlying Twilio/OpenAI cost
+  billedToCustomer Decimal? @map("billed_to_customer")
+  timestamp        DateTime
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+
+  @@index([organizationId, timestamp])
+  @@map("voice_usages")
+}
+
+model UsageReport {
+  id                 String   @id @default(uuid())
+  organizationId     String   @map("organization_id")
+  billingPeriodStart DateTime @map("billing_period_start")
+  billingPeriodEnd   DateTime @map("billing_period_end")
+  totalMinutes       Int      @map("total_minutes")
+  includedMinutes    Int      @map("included_minutes")
+  overageMinutes     Int      @map("overage_minutes")
+  overageCharge      Decimal  @map("overage_charge")
+  status             String // AGGREGATING, FINALIZED, INVOICED
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+
+  @@index([organizationId, billingPeriodStart])
+  @@map("usage_reports")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// AI Solutions Delivery Console (Internal Implementations)
+// ─────────────────────────────────────────────────────────────────────────────
+
+model AgentRequest {
+  id             String   @id @default(uuid())
+  organizationId String   @map("organization_id")
+  domain         String
+  priority       String   @default("medium")
+  status         String   @default("pending_review")
+  requirements   Json     @default("{}")
+  assignedTo     String?  @map("assigned_to")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  @@index([organizationId])
+  @@index([status])
+  @@map("agent_requests")
+}
+
+model AgentProject {
+  id             String   @id @default(uuid())
+  requestId      String   @unique @map("request_id")
+  organizationId String   @map("organization_id")
+  assignedTo     String?  @map("assigned_to")
+  status         String   @default("in_development")
+  completionPct  Int      @default(0) @map("completion_pct")
+  milestones     Json     @default("[]")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  @@index([organizationId])
+  @@index([status])
+  @@map("agent_projects")
+}
+
+model AgentConfiguration {
+  id        String @id @default(uuid())
+  projectId String @map("project_id")
+  name      String
+  purpose   String
+  version   Int    @default(1)
+
+  promptId    String? @map("prompt_id")
+  workflowId  String? @map("workflow_id")
+  voiceId     String? @map("voice_id")
+  knowledgeId String? @map("knowledge_id")
+
+  @@index([projectId])
+  @@map("agent_configurations")
+}
+
+model PromptConfiguration {
+  id             String @id @default(uuid())
+  systemPrompt   String @map("system_prompt") @db.Text
+  greetingPrompt String @map("greeting_prompt") @db.Text
+  fallbackPrompt String @map("fallback_prompt") @db.Text
+  variables      Json   @default("{}")
+  version        Int    @default(1)
+
+  @@map("prompt_configurations")
+}
+
+model WorkflowConfiguration {
+  id            String @id @default(uuid())
+  decisionNodes Json   @default("[]") @map("decision_nodes")
+  integrations  Json   @default("[]")
+  version       Int    @default(1)
+
+  @@map("workflow_configurations")
+}
+
+model VoiceConfiguration {
+  id       String @id @default(uuid())
+  provider String
+  model    String
+  language String
+  accent   String
+  tone     String
+  speed    Float  @default(1.0)
+
+  @@map("voice_configurations")
+}
+
+model KnowledgeConfiguration {
+  id          String @id @default(uuid())
+  sources     Json   @default("[]")
+  indexStatus String @default("pending") @map("index_status")
+
+  @@map("knowledge_configurations")
+}
+
+model QAReview {
+  id         String   @id @default(uuid())
+  projectId  String   @map("project_id")
+  reviewerId String   @map("reviewer_id")
+  status     String
+  checklist  Json     @default("{}")
+  notes      String?  @db.Text
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([projectId])
+  @@map("qa_reviews")
+}
+
+model Deployment {
+  id          String   @id @default(uuid())
+  projectId   String   @map("project_id")
+  version     Int
+  environment String
+  deployedBy  String   @map("deployed_by")
+  status      String
+  deployedAt  DateTime @default(now()) @map("deployed_at")
+
+  @@index([projectId, environment])
+  @@map("deployments")
+}
+
+model AgentAssignment {
+  id             String   @id @default(uuid())
+  organizationId String   @map("organization_id")
+  deploymentId   String   @map("deployment_id")
+  assignedAt     DateTime @default(now()) @map("assigned_at")
+  status         String   @default("active")
+
+  @@index([organizationId])
+  @@map("agent_assignments")
+}
+
+model ChangeRequest {
+  id             String   @id @default(uuid())
+  organizationId String   @map("organization_id")
+  assignmentId   String   @map("assignment_id")
+  category       String
+  priority       String   @default("medium")
+  status         String   @default("pending")
+  details        String   @db.Text
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  @@index([organizationId])
+  @@index([assignmentId])
+  @@map("change_requests")
 }
