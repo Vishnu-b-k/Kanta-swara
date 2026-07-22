@@ -1,6 +1,6 @@
 import React from 'react';
 import { Search, Filter, MoreVertical, CreditCard, AlertCircle, TrendingUp, Building2 } from 'lucide-react';
-import { prisma } from '@/lib/prisma';
+import { prisma } from '@server/lib/prisma';
 
 export const metadata = {
   title: 'Subscriptions — Super Admin',

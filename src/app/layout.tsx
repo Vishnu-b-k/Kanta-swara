@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import '@/styles/globals.css';
-import { ThemeProvider } from '@/lib/theme/ThemeProvider';
+import { ThemeProvider } from '@/providers/ThemeProvider';
 import { SupabaseProvider } from '@/providers/SupabaseProvider';
 import { AuthProvider } from '@/providers/AuthProvider';
 

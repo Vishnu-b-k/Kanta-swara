@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import type { UserRole } from '@/lib/supabase/types';
+import type { UserRole } from '@/types/supabase';
 import type { AuthUser, UserProfile, Organization } from '@/types/auth';
 
 interface AuthState {

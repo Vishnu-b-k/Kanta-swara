@@ -33,7 +33,7 @@ export function NotificationCenter() {
               {/* Empty state for now */}
               <div className="p-8 text-center text-sm text-neutral-500 dark:text-neutral-400 flex flex-col items-center">
                 <Bell className="w-8 h-8 mb-2 opacity-20" />
-                <p>You're all caught up!</p>
+                <p>You&apos;re all caught up!</p>
               </div>
             </div>
             

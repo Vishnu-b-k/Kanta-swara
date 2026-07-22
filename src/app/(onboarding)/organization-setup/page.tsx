@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { completeSetup } from './actions';
 import { Building2, Globe, Clock, MapPin } from 'lucide-react';
-import { TechOrbitDisplay, Ripple, Input, Label, BottomGradient } from '@/components/ui/modern-animated-sign-in';
+import { TechOrbitDisplay, Ripple, Input, Label, BottomGradient } from '@/features/auth/components/modern-animated-sign-in';
 
 export default function OrganizationSetupPage() {
   const [error, setError] = useState<string | null>(null);
@@ -81,9 +81,10 @@ export default function OrganizationSetupPage() {
                     id="timezone" 
                     name="timezone" 
                     required 
+                    defaultValue=""
                     className="flex h-10 w-full border-none bg-zinc-50 dark:bg-zinc-800 text-black dark:text-white shadow-input rounded-md px-10 py-2 text-sm placeholder:text-neutral-400 dark:placeholder-text-neutral-600 focus-visible:outline-none focus-visible:ring-[2px] focus-visible:ring-neutral-400 dark:focus-visible:ring-neutral-600 disabled:cursor-not-allowed disabled:opacity-50 transition duration-400 appearance-none"
                   >
-                    <option value="" disabled selected>Select a timezone...</option>
+                    <option value="" disabled>Select a timezone...</option>
                     <option value="America/New_York">Eastern Time (ET)</option>
                     <option value="America/Chicago">Central Time (CT)</option>
                     <option value="America/Denver">Mountain Time (MT)</option>

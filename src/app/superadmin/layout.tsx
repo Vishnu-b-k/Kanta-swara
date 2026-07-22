@@ -1,9 +1,9 @@
 import { redirect } from 'next/navigation';
-import { createClient } from '@/lib/supabase/server';
-import { supabaseAdmin } from '@/lib/supabase/admin';
-import { Sidebar } from '@/components/superadmin/Sidebar';
-import { Header } from '@/components/superadmin/Header';
-import styles from '@/components/shared/AppShell/AppShell.module.css';
+import { createClient } from '@server/lib/supabase/server';
+import { supabaseAdmin } from '@server/lib/supabase/admin';
+import { Sidebar } from '@/features/superadmin/components/Sidebar';
+import { Header } from '@/features/superadmin/components/Header';
+import styles from '@/components/layout/AppShell/AppShell.module.css';
 
 export default async function SuperAdminLayout({
   children,

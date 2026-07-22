@@ -1,4 +1,4 @@
-import type { LeadStatus } from '@/lib/constants/status';
+import type { LeadStatus } from '@/constants/status';
 
 /** Lead entity */
 export interface Lead {

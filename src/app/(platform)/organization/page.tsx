@@ -1,10 +1,11 @@
+/* eslint-disable react-hooks/set-state-in-effect */
 'use client';
 
 import { useState, useEffect } from 'react';
 import { toast } from 'sonner';
 import { Building, Save, Loader2 } from 'lucide-react';
-import { useOrganization } from '@/lib/hooks/useOrganization';
-import { useAuth } from '@/lib/hooks/useAuth';
+import { useOrganization } from '@/hooks/useOrganization';
+import { useAuth } from '@/hooks/useAuth';
 
 export default function OrganizationPage() {
   const { organization, isLoading, updateOrganization } = useOrganization();

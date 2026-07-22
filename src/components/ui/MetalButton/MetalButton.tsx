@@ -144,7 +144,7 @@ export const MetalButton = React.forwardRef<
   const [isTouchDevice, setIsTouchDevice] = React.useState(false);
  
   React.useEffect(() => {
-    setIsTouchDevice("ontouchstart" in window || navigator.maxTouchPoints > 0);
+    Promise.resolve().then(() => setIsTouchDevice("ontouchstart" in window || navigator.maxTouchPoints > 0));
   }, []);
  
   const buttonText = children || "Button";

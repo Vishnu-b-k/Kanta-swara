@@ -1,4 +1,4 @@
-import { supabaseAdmin } from '@/lib/supabase/admin';
+import { supabaseAdmin } from '@server/lib/supabase/admin';
 import { 
   Building2, Users, Bot, PhoneCall, TrendingUp, Activity, 
   ShieldCheck, Server, DollarSign, Database, HardDrive, AlertTriangle 

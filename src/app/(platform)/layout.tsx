@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
-import { createClient } from '@/lib/supabase/server';
-import { AppShell } from '@/components/shared/AppShell';
+import { createClient } from '@server/lib/supabase/server';
+import { AppShell } from '@/components/layout/AppShell';
 
 /**
  * Platform layout — server-side auth guard.
@@ -29,11 +29,15 @@ export default async function PlatformLayout({
     .single();
 
   if (!profile) {
-    redirect('/login');
+    redirect('/api/auth/logout-and-register');
   }
 
   if (profile?.role === 'super_admin') {
     redirect('/superadmin/dashboard');
+  }
+
+  if (profile?.role === 'solutions_admin') {
+    redirect('/delivery-console');
   }
 
   // Typecasting since PostgREST join returns it as an array or object
@@ -48,9 +52,6 @@ export default async function PlatformLayout({
     redirect('/pending-approval?rejected=true');
   }
 
-  if (org.status === 'approved' && !org.settings?.setup_completed) {
-    redirect('/organization-setup');
-  }
 
   return <AppShell>{children}</AppShell>;
 }

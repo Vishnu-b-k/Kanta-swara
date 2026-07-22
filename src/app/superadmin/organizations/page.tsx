@@ -1,5 +1,5 @@
 import React from 'react';
-import { supabaseAdmin } from '@/lib/supabase/admin';
+import { supabaseAdmin } from '@server/lib/supabase/admin';
 import { Search, Filter, Building2, Plus, Users, Mail } from 'lucide-react';
 import Link from 'next/link';
 import DeleteOrganizationButton from './DeleteOrganizationButton';

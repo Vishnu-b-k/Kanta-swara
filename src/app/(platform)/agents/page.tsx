@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { Bot, Plus, ClipboardList } from 'lucide-react';
-import { ROUTES } from '@/lib/constants/routes';
+import { ROUTES } from '@/constants/routes';
 
 export default function AgentsPage() {
   return (

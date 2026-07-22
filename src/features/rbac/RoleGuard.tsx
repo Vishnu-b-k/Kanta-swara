@@ -2,7 +2,7 @@
 
 import { ReactNode } from 'react';
 import { useAuth } from '@/providers/AuthProvider';
-import type { UserRole } from '@/lib/supabase/types';
+import type { UserRole } from '@/types/supabase';
 
 interface RoleGuardProps {
   children: ReactNode;

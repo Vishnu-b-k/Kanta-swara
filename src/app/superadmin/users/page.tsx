@@ -1,5 +1,5 @@
 import React from 'react';
-import { supabaseAdmin } from '@/lib/supabase/admin';
+import { supabaseAdmin } from '@server/lib/supabase/admin';
 import { Search, Filter, MoreVertical, User, ShieldAlert, Key } from 'lucide-react';
 import Link from 'next/link';
 

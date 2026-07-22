@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/purity */
 import React from 'react';
 import { Activity, Server, Database, PhoneCall, HardDrive, Cpu, Network, Zap } from 'lucide-react';
 

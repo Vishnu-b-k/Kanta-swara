@@ -2,7 +2,7 @@
 
 import { useAuth } from '@/providers/AuthProvider';
 import { hasPermission } from '@/types/auth';
-import type { UserRole } from '@/lib/supabase/types';
+import type { UserRole } from '@/types/supabase';
 
 export function usePermissions() {
   const { role, isLoading, organization, profile } = useAuth();

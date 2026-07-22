@@ -1,6 +1,6 @@
 'use server';
 
-import { supabaseAdmin } from '@/lib/supabase/admin';
+import { supabaseAdmin } from '@server/lib/supabase/admin';
 import { revalidatePath } from 'next/cache';
 
 export async function deleteOrganization(organizationId: string) {

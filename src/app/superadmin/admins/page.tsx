@@ -1,5 +1,5 @@
 import React from 'react';
-import { supabaseAdmin } from '@/lib/supabase/admin';
+import { supabaseAdmin } from '@server/lib/supabase/admin';
 import { ShieldCheck, Rocket, MoreVertical } from 'lucide-react';
 import { CreateAdminForm } from './CreateAdminForm';
 

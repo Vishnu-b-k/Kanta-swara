@@ -1,4 +1,5 @@
 'use client';
+import { Suspense } from 'react';
 
 import { useState } from 'react';
 import Link from 'next/link';
@@ -13,7 +14,7 @@ const schema = z.object({
 
 type FormData = z.infer<typeof schema>;
 
-export default function ForgotPasswordPage() {
+function ForgotPasswordPageContent() {
   const supabase = createClient();
   const [status, setStatus] = useState<'idle' | 'success' | 'error'>('idle');
   const [serverError, setServerError] = useState<string | null>(null);
@@ -147,5 +148,13 @@ export default function ForgotPasswordPage() {
         </Link>
       </p>
     </div>
+  );
+}
+
+export default function ForgotPasswordPage() {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <ForgotPasswordPageContent />
+    </Suspense>
   );
 }

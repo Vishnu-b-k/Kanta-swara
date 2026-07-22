@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-import { createClient } from '@/lib/supabase/server';
+import { createClient } from '@server/lib/supabase/server';
 
 /**
  * Auth Callback Route Handler
@@ -45,7 +45,7 @@ export async function GET(request: NextRequest) {
             .single();
 
           if (!existingProfile) {
-            const { supabaseAdmin } = await import('@/lib/supabase/admin');
+            const { supabaseAdmin } = await import('@server/lib/supabase/admin');
             
             // Create slug
             const baseSlug = pendingOrgName

@@ -1,8 +1,8 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { supabaseAdmin } from '@/lib/supabase/admin';
-import { createClient } from '@/lib/supabase/server';
+import { supabaseAdmin } from '@server/lib/supabase/admin';
+import { createClient } from '@server/lib/supabase/server';
 
 export async function createInternalAdmin(formData: FormData) {
   try {

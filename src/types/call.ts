@@ -1,4 +1,4 @@
-import type { CallStatus } from '@/lib/constants/status';
+import type { CallStatus } from '@/constants/status';
 
 /** Transcript turn */
 export interface TranscriptTurn {

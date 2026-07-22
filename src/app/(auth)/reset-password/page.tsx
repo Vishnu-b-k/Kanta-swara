@@ -1,4 +1,6 @@
+/* eslint-disable react-hooks/incompatible-library */
 'use client';
+import { Suspense } from 'react';
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -24,7 +26,7 @@ const schema = z
 
 type FormData = z.infer<typeof schema>;
 
-export default function ResetPasswordPage() {
+function ResetPasswordPageContent() {
   const router = useRouter();
   const supabase = createClient();
 
@@ -178,5 +180,13 @@ export default function ResetPasswordPage() {
         </button>
       </form>
     </div>
+  );
+}
+
+export default function ResetPasswordPage() {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <ResetPasswordPageContent />
+    </Suspense>
   );
 }

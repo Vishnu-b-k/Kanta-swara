@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
-import { Ripple, TechOrbitDisplay } from '@/components/ui/modern-animated-sign-in';
+import { Ripple, TechOrbitDisplay } from '@/features/auth/components/modern-animated-sign-in';
 import { Mail, CheckCircle, Clock, AlertCircle } from 'lucide-react';
 
 export const metadata: Metadata = {

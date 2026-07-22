@@ -10,7 +10,7 @@ import {
 } from 'react';
 import { useRouter } from 'next/navigation';
 import { useSupabase } from './SupabaseProvider';
-import type { UserRole } from '@/lib/supabase/types';
+import type { UserRole } from '@/types/supabase';
 import type { AuthUser, UserProfile, Organization } from '@/types/auth';
 
 interface AuthContextValue {
@@ -48,30 +48,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profileLoading, setProfileLoading] = useState(false);
 
   const fetchProfileAndOrg = useCallback(
-    async (userId: string) => {
+    async (id: string) => {
+      await Promise.resolve();
       setProfileLoading(true);
       try {
-        // Fetch profile
         const { data: profileData, error: profileError } = await supabase
           .from('profiles')
           .select('*')
-          .eq('id', userId)
+          .eq('id', id)
           .single();
 
-        if (profileError || !profileData) {
-          setProfile(null);
-          setOrganization(null);
-          return;
-        }
+        if (profileError || !profileData) return;
+        setProfile(profileData as UserProfile);
 
-        const profile = profileData as unknown as UserProfile;
-        setProfile(profile);
+        if (!profileData.organization_id) return;
 
-        // Fetch organization
         const { data: orgData, error: orgError } = await supabase
           .from('organizations')
           .select('*')
-          .eq('id', profile.organization_id)
+          .eq('id', profileData.organization_id)
           .single();
 
         if (!orgError && orgData) {
@@ -91,13 +86,44 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [rawUser, fetchProfileAndOrg]);
 
   useEffect(() => {
-    if (rawUser) {
-      fetchProfileAndOrg(rawUser.id);
-    } else {
-      setProfile(null);
-      setOrganization(null);
+    let ignore = false;
+    async function load() {
+      if (!rawUser) {
+        setProfile(null);
+        setOrganization(null);
+        return;
+      }
+      setProfileLoading(true);
+      try {
+        const { data: profileData, error: profileError } = await supabase
+          .from('profiles')
+          .select('*')
+          .eq('id', rawUser.id)
+          .single();
+
+        if (!ignore) {
+          if (profileError || !profileData) return;
+          setProfile(profileData as UserProfile);
+
+          if (profileData.organization_id) {
+            const { data: orgData, error: orgError } = await supabase
+              .from('organizations')
+              .select('*')
+              .eq('id', profileData.organization_id)
+              .single();
+
+            if (!orgError && orgData) {
+              setOrganization(orgData as Organization);
+            }
+          }
+        }
+      } finally {
+        if (!ignore) setProfileLoading(false);
+      }
     }
-  }, [rawUser, fetchProfileAndOrg]);
+    load();
+    return () => { ignore = true; };
+  }, [rawUser, supabase]);
 
   const signOut = useCallback(async () => {
     await supabase.auth.signOut();

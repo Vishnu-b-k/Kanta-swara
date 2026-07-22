@@ -7,18 +7,23 @@ import {
   Users, FileText, Layers, Lock, Zap, Server,
   HeadphonesIcon, GitBranch
 } from 'lucide-react';
+import dynamic from 'next/dynamic';
+
+const IndustryDemo = dynamic(
+  () => import('@/features/landing/components/IndustryDemo').then(mod => mod.IndustryDemo),
+  { ssr: false }
+);
 
 import { Button } from '@/components/ui/Button';
-import { Navbar } from '@/components/landing/Navbar';
+import { Navbar } from '@/features/landing/components/Navbar';
 import { WebGLShader } from '@/components/ui/WebGLShader/WebGLShader';
-import { Logo } from '@/components/shared/Logo';
+import { Logo } from '@/components/common/Logo';
 
-import { IndustryDemo } from '@/components/landing/IndustryDemo';
-import { TrustSection } from '@/components/landing/TrustSection';
-import { Integrations } from '@/components/landing/Integrations';
-import { EnterpriseFeatures } from '@/components/landing/EnterpriseFeatures';
-import { FAQ } from '@/components/landing/FAQ';
-import { Footer } from '@/components/landing/Footer';
+import { TrustSection } from '@/features/landing/components/TrustSection';
+import { Integrations } from '@/features/landing/components/Integrations';
+import { EnterpriseFeatures } from '@/features/landing/components/EnterpriseFeatures';
+import { FAQ } from '@/features/landing/components/FAQ';
+import { Footer } from '@/features/landing/components/Footer';
 import SonicWaveformHero from '@/components/ui/sonic-waveform';
 import styles from './page.module.css';
 
@@ -146,7 +151,7 @@ export default function LandingPage() {
                 <p>
                   Track Qualified Leads, Appointments Booked, Workflow Success Rates, and Call Escalations in real time.
                   See where leads drop off in the qualification flow, and act on insights without waiting for a sprint cycle.
-                  Gain total operational visibility into your AI workforce's ROI.
+                  Gain total operational visibility into your AI workforce&apos;s ROI.
                 </p>
               </div>
             </div>

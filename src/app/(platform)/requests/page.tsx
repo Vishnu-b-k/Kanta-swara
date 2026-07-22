@@ -1,7 +1,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { Plus, ClipboardList, Clock, ArrowRight, CheckCircle2 } from 'lucide-react';
-import { ROUTES } from '@/lib/constants/routes';
+import { ROUTES } from '@/constants/routes';
 
 // Mock data since we haven't built the agent_requests table yet
 const MOCK_REQUESTS = [

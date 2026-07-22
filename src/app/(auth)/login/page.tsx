@@ -1,11 +1,12 @@
 'use client';
+import { Suspense } from 'react';
 
 import { useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
-import { AuthTabs, TechOrbitDisplay, Ripple } from '@/components/ui/modern-animated-sign-in';
+import { AuthTabs, TechOrbitDisplay, Ripple } from '@/features/auth/components/modern-animated-sign-in';
 
-export default function LoginPage() {
+function LoginPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const redirectTo = searchParams.get('redirect') ?? '/dashboard';
@@ -75,8 +76,8 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex w-full min-h-screen bg-black text-white relative overflow-hidden">
-      <div className="z-10 flex w-full min-h-screen items-stretch justify-center">
+    <div className="flex w-full h-screen bg-black text-white relative overflow-hidden">
+      <div className="z-10 flex w-full h-screen items-stretch justify-center">
         {/* Left Side: Tech Orbit Display */}
         <div className="hidden lg:flex w-1/2 relative justify-center items-center">
           <Ripple />
@@ -84,8 +85,8 @@ export default function LoginPage() {
         </div>
 
         {/* Right Side: Auth Form */}
-        <div className="w-full lg:w-1/2 flex justify-center items-center p-6 md:p-12">
-          <div className="w-full max-w-sm relative z-20">
+        <div className="w-full lg:w-1/2 flex justify-center p-6 md:p-12 overflow-y-auto">
+          <div className="w-full max-w-sm relative z-20 my-auto">
              <AuthTabs 
                 formFields={formFields} 
                 goTo={(e) => { e.preventDefault(); router.push('/forgot-password'); }} 
@@ -101,5 +102,13 @@ export default function LoginPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <LoginPageContent />
+    </Suspense>
   );
 }

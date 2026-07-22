@@ -1,7 +1,7 @@
 import React from 'react';
 import { Clock, Building2, CheckCircle2, Mail, Calendar, RefreshCcw, HeadphonesIcon } from 'lucide-react';
 import Link from 'next/link';
-import { createClient } from '@/lib/supabase/server';
+import { createClient } from '@server/lib/supabase/server';
 import { redirect } from 'next/navigation';
 
 export const metadata = {

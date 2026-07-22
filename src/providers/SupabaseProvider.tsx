@@ -3,7 +3,7 @@
 import { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import type { SupabaseClient, User } from '@supabase/supabase-js';
-import type { Database } from '@/lib/supabase/types';
+import type { Database } from '@/types/supabase';
 
 type SupabaseContextValue = {
   supabase: SupabaseClient<Database>;
@@ -25,26 +25,27 @@ export function SupabaseProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  const initUser = useCallback(async () => {
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    setUser(user);
-    setIsLoading(false);
-  }, [supabase]);
-
   useEffect(() => {
+    let ignore = false;
+    async function initUser() {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!ignore) {
+        setUser(user);
+        setIsLoading(false);
+      }
+    }
     initUser();
 
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       setUser(session?.user ?? null);
       setIsLoading(false);
     });
 
-    return () => subscription.unsubscribe();
-  }, [supabase, initUser]);
+    return () => {
+      ignore = true;
+      subscription.unsubscribe();
+    };
+  }, [supabase]);
 
   return (
     <SupabaseContext.Provider value={{ supabase, user, isLoading }}>

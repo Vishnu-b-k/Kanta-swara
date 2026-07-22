@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ClipboardList, ArrowLeft, ArrowRight, CheckCircle2, Building, Target, Phone, Book, Database, Globe } from 'lucide-react';
-import { ROUTES } from '@/lib/constants/routes';
+import { ROUTES } from '@/constants/routes';
 
 export default function NewAgentRequestPage() {
   const router = useRouter();

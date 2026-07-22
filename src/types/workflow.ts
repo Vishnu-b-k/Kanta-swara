@@ -1,4 +1,4 @@
-import type { WorkflowStatus, NodeType } from '@/lib/constants/status';
+import type { WorkflowStatus, NodeType } from '@/constants/status';
 
 /** Position on the workflow canvas */
 export interface NodePosition {

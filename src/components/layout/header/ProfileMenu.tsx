@@ -8,7 +8,7 @@ export function ProfileMenu() {
   const router = useRouter();
 
   const handleLogout = async () => {
-    const supabase = createClient();
+    const supabase = await createClient();
     await supabase.auth.signOut();
     router.push('/login');
   };

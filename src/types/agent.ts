@@ -1,4 +1,4 @@
-import type { AgentStatus } from '@/lib/constants/status';
+import type { AgentStatus } from '@/constants/status';
 
 /** Voice provider configuration */
 export interface VoiceConfig {

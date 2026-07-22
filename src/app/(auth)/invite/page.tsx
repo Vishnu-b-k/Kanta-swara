@@ -1,11 +1,12 @@
 'use client';
+import { Suspense } from 'react';
 
 import { useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { UserCheck, Shield, Lock, ArrowRight } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 
-export default function InviteAcceptPage() {
+function InviteAcceptPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const token = searchParams.get('token');
@@ -95,5 +96,13 @@ export default function InviteAcceptPage() {
         </form>
       </div>
     </div>
+  );
+}
+
+export default function InviteAcceptPage() {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <InviteAcceptPageContent />
+    </Suspense>
   );
 }

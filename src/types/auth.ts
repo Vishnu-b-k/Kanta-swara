@@ -6,7 +6,7 @@
  */
 
 import type { User } from '@supabase/supabase-js';
-import type { UserRole } from '@/lib/supabase/types';
+import type { UserRole } from '@/types/supabase';
 
 /** Supabase auth user — re-exported for convenience */
 export type { User as AuthUser };
@@ -127,6 +127,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, string[]> = {
     'leads:read',
   ],
   viewer: ['org:read', 'agents:read', 'calls:read', 'analytics:read'],
+  solutions_admin: ['org:read', 'agents:read', 'calls:read', 'analytics:read', 'org:update', 'agents:write'], // Adding solutions admin
 };
 
 /** Check if a role has a specific permission */

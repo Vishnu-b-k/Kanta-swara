@@ -1,17 +1,28 @@
 'use client';
+import { Suspense, useEffect, useState } from 'react';
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
-import { TechOrbitDisplay, Ripple, Input, Label, BottomGradient } from '@/components/ui/modern-animated-sign-in';
+import { toast } from 'sonner';
+import { TechOrbitDisplay, Ripple, Input, Label, BottomGradient } from '@/features/auth/components/modern-animated-sign-in';
 import Link from 'next/link';
 
-export default function RegisterPage() {
+function RegisterPageContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const supabase = createClient();
   const [serverError, setServerError] = useState<string | null>(null);
   const [agreed, setAgreed] = useState(false);
   const [loading, setLoading] = useState(false);
+
+  // Check for redirected errors (e.g., from missing profile)
+  useEffect(() => {
+    if (searchParams.get('error') === 'no_account') {
+      toast.error("You don't have an account. Please create one to continue.");
+      // We can also set it as a form error so they see it prominently
+      setServerError("You don't have an account. Please create one to continue.");
+    }
+  }, [searchParams]);
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -81,8 +92,8 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="flex w-full min-h-screen bg-black text-white relative overflow-hidden selection:bg-orange-500/30">
-      <div className="z-10 flex w-full min-h-screen items-stretch justify-center">
+    <div className="flex w-full h-screen bg-black text-white relative overflow-hidden selection:bg-orange-500/30">
+      <div className="z-10 flex w-full h-screen items-stretch justify-center">
         {/* Left Side: Tech Orbit Display */}
         <div className="hidden lg:flex w-1/2 relative justify-center items-center">
           <Ripple />
@@ -90,8 +101,8 @@ export default function RegisterPage() {
         </div>
 
         {/* Right Side: Auth Form */}
-        <div className="w-full lg:w-1/2 flex justify-center items-center p-6 md:p-12 overflow-y-auto">
-          <div className="w-full max-w-md relative z-20 py-12">
+        <div className="w-full lg:w-1/2 flex justify-center p-6 md:p-12 overflow-y-auto">
+          <div className="w-full max-w-md relative z-20 py-12 my-auto">
             
             <div className="mb-8">
               <h2 className="font-bold text-3xl text-neutral-800 dark:text-neutral-200">
@@ -231,5 +242,13 @@ export default function RegisterPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function RegisterPage() {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <RegisterPageContent />
+    </Suspense>
   );
 }

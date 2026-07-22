@@ -1,5 +1,5 @@
-import { createClient } from '@/lib/supabase/server';
-import { supabaseAdmin } from '@/lib/supabase/admin';
+import { createClient } from '@server/lib/supabase/server';
+import { supabaseAdmin } from '@server/lib/supabase/admin';
 import Link from 'next/link';
 import {
   Bot, PhoneCall, BarChart2, Users,
