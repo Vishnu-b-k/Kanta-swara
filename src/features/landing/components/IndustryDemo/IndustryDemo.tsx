@@ -217,15 +217,15 @@ export function IndustryDemo() {
               {/* Header */}
               <div className="pb-3 border-b border-[#1E2738] flex flex-col gap-1.5">
                 <h4 className="text-white text-lg font-bold">{activeIndustry.panelHeader.title}</h4>
-                <p className="text-gray-400 text-xs leading-relaxed">{activeIndustry.panelHeader.description}</p>
+                <p className="text-slate-300 text-xs leading-relaxed">{activeIndustry.panelHeader.description}</p>
               </div>
 
               {/* Built For */}
               <div className="pb-3 border-b border-[#1E2738] flex flex-col gap-1.5">
-                <span className="text-[10px] font-semibold text-neutral-500 uppercase tracking-wider">Built For</span>
+                <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Built For</span>
                 <div className="flex flex-wrap gap-1.5">
                   {activeIndustry.builtFor.map((item, index) => (
-                    <span key={index} className="bg-[#141926] border border-[#1E2738] text-neutral-300 text-[11px] px-2.5 py-0.5 rounded-full">
+                    <span key={index} className="bg-[#141926] border border-[#273347] text-slate-200 text-[11px] px-3 py-1 rounded-full font-medium">
                       {item}
                     </span>
                   ))}
@@ -234,13 +234,13 @@ export function IndustryDemo() {
 
               {/* Capabilities */}
               <div className="pb-3 border-b border-[#1E2738] flex flex-col gap-1.5">
-                <span className="text-[10px] font-semibold text-neutral-500 uppercase tracking-wider">Capabilities</span>
+                <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Capabilities</span>
                 <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5">
                   {activeIndustry.capabilities.map((cap, index) => (
                     <motion.li
                       key={index}
                       variants={itemVariants as any}
-                      className="flex items-center gap-1.5 text-xs text-neutral-300"
+                      className="flex items-center gap-1.5 text-xs font-medium text-slate-200"
                     >
                       <CheckCircle2 className="w-3.5 h-3.5 text-orange-500 shrink-0" />
                       <span>{cap}</span>
@@ -251,15 +251,15 @@ export function IndustryDemo() {
 
               {/* Business Outcome */}
               <div className="flex flex-col gap-1.5">
-                <span className="text-[10px] font-semibold text-neutral-500 uppercase tracking-wider">Business Outcome</span>
+                <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Business Outcome</span>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {activeIndustry.businessOutcome.map((outcome, index) => (
                     <motion.div
                       key={index}
                       variants={outcomeVariants as any}
-                      className="bg-orange-500/10 border border-orange-500/20 text-orange-400 px-3 py-2 rounded-xl flex items-center gap-2 text-xs font-semibold"
+                      className="bg-orange-500/15 border border-orange-500/30 text-orange-400 px-3.5 py-2 rounded-xl flex items-center gap-2 text-xs font-semibold shadow-sm"
                     >
-                      <outcome.icon className="w-4 h-4 shrink-0" />
+                      <outcome.icon className="w-4 h-4 shrink-0 text-orange-400" />
                       <span>{outcome.text}</span>
                     </motion.div>
                   ))}

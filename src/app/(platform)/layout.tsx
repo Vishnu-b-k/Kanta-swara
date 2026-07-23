@@ -29,7 +29,7 @@ export default async function PlatformLayout({
     .single();
 
   if (!profile) {
-    redirect('/api/auth/logout-and-register');
+    redirect('/login');
   }
 
   if (profile?.role === 'super_admin') {

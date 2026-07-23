@@ -1,28 +1,42 @@
 'use client';
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense } from 'react';
 
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
-import { toast } from 'sonner';
 import { TechOrbitDisplay, Ripple, Input, Label, BottomGradient } from '@/features/auth/components/modern-animated-sign-in';
+import { ButtonGlow } from '@/components/ui/ButtonGlow';
 import Link from 'next/link';
+import { Eye, EyeOff, Wand2 } from 'lucide-react';
 
 function RegisterPageContent() {
   const router = useRouter();
-  const searchParams = useSearchParams();
   const supabase = createClient();
   const [serverError, setServerError] = useState<string | null>(null);
   const [agreed, setAgreed] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
-  // Check for redirected errors (e.g., from missing profile)
-  useEffect(() => {
-    if (searchParams.get('error') === 'no_account') {
-      toast.error("You don't have an account. Please create one to continue.");
-      // We can also set it as a form error so they see it prominently
-      setServerError("You don't have an account. Please create one to continue.");
+  const generateStrongPassword = () => {
+    const length = 16;
+    const charset = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*";
+    let password = "";
+    password += "abcdefghijklmnopqrstuvwxyz"[Math.floor(Math.random() * 26)];
+    password += "ABCDEFGHIJKLMNOPQRSTUVWXYZ"[Math.floor(Math.random() * 26)];
+    password += "0123456789"[Math.floor(Math.random() * 10)];
+    password += "!@#$%^&*"[Math.floor(Math.random() * 8)];
+    
+    for (let i = password.length; i < length; ++i) {
+      password += charset[Math.floor(Math.random() * charset.length)];
     }
-  }, [searchParams]);
+    const result = password.split('').sort(() => 0.5 - Math.random()).join('');
+    
+    const passInput = document.getElementById('password') as HTMLInputElement;
+    const confirmInput = document.getElementById('confirm_password') as HTMLInputElement;
+    if (passInput) passInput.value = result;
+    if (confirmInput) confirmInput.value = result;
+    setShowPassword(true);
+  };
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -74,7 +88,7 @@ function RegisterPageContent() {
     router.push('/verify-email');
   };
 
-  const handleGoogleLogin = async () => {
+  const handleGoogleVerify = async () => {
     setServerError(null);
     setLoading(true);
 
@@ -93,73 +107,90 @@ function RegisterPageContent() {
 
   return (
     <div className="flex w-full h-screen bg-black text-white relative overflow-hidden selection:bg-orange-500/30">
-      <div className="z-10 flex w-full h-screen items-stretch justify-center">
+      <div className="z-10 flex w-full h-screen items-stretch justify-center overflow-hidden">
         {/* Left Side: Tech Orbit Display */}
-        <div className="hidden lg:flex w-1/2 relative justify-center items-center">
+        <div className="hidden lg:flex w-1/2 h-screen relative justify-center items-center overflow-hidden bg-zinc-950">
           <Ripple />
           <TechOrbitDisplay iconsArray={[]} text="KantaSwara" />
         </div>
 
         {/* Right Side: Auth Form */}
-        <div className="w-full lg:w-1/2 flex justify-center p-6 md:p-12 overflow-y-auto">
-          <div className="w-full max-w-md relative z-20 py-12 my-auto">
+        <div className="w-full lg:w-1/2 h-screen flex justify-center p-6 md:p-12 overflow-y-auto">
+          <div className="w-full max-w-md relative z-20 py-8 my-auto">
             
             <div className="mb-8">
-              <h2 className="font-bold text-3xl text-neutral-800 dark:text-neutral-200">
+              <h2 className="font-bold text-3xl text-zinc-100">
                 Register Organization
               </h2>
-              <p className="text-neutral-600 text-sm max-w-sm dark:text-neutral-300 mt-2">
+              <p className="text-zinc-400 text-sm max-w-sm mt-2">
                 Create a B2B workspace for your team on KantaSwara.
               </p>
             </div>
 
-            {/* Google Login (Separate Method) */}
-            <button
-              onClick={handleGoogleLogin}
-              type="button"
-              disabled={loading}
-              className="relative group/btn flex space-x-2 items-center justify-center px-4 w-full text-black rounded-full h-10 font-medium shadow-[0px_1px_0px_0px_#ffffff40_inset,0px_-1px_0px_0px_#ffffff40_inset] dark:shadow-[0px_1px_0px_0px_var(--zinc-800)_inset,0px_-1px_0px_0px_var(--zinc-800)_inset] bg-zinc-50 dark:bg-zinc-900 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors mb-6"
-            >
-              <svg viewBox="0 0 24 24" className="w-4 h-4" xmlns="http://www.w3.org/2000/svg">
-                <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
-                <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
-                <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
-                <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
-              </svg>
-              <span>Continue with Google</span>
-              <BottomGradient />
-            </button>
-
-            <div className="flex items-center gap-4 mb-6">
-              <hr className="flex-1 border-1 border-dashed border-neutral-300 dark:border-neutral-700" />
-              <p className="text-neutral-700 text-sm dark:text-neutral-400">or register with email</p>
-              <hr className="flex-1 border-1 border-dashed border-neutral-300 dark:border-neutral-700" />
-            </div>
-
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="full_name">Full Name <span className="text-red-500">*</span></Label>
+                <Label htmlFor="full_name" className="text-zinc-300">Full Name <span className="text-red-500">*</span></Label>
                 <Input id="full_name" name="full_name" type="text" placeholder="Jane Doe" required />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="organization_name">Organization Name <span className="text-red-500">*</span></Label>
+                <Label htmlFor="organization_name" className="text-zinc-300">Organization Name <span className="text-red-500">*</span></Label>
                 <Input id="organization_name" name="organization_name" type="text" placeholder="Acme Voice Corp" required />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="email">Work Email <span className="text-red-500">*</span></Label>
-                <Input id="email" name="email" type="email" placeholder="name@company.com" required />
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="email" className="text-zinc-300">Work Email <span className="text-red-500">*</span></Label>
+                </div>
+                <div className="flex gap-2">
+                  <div className="flex-1">
+                    <Input id="email" name="email" type="email" placeholder="name@company.com" required />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleGoogleVerify}
+                    title="Verify via Google"
+                    className="flex-shrink-0 px-3 h-[44px] flex items-center justify-center bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 rounded-md transition-colors shadow-sm shadow-black/50"
+                  >
+                    <svg viewBox="0 0 24 24" className="w-5 h-5" xmlns="http://www.w3.org/2000/svg">
+                      <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+                      <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+                      <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
+                      <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+                    </svg>
+                  </button>
+                </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="password">Password <span className="text-red-500">*</span></Label>
-                  <Input id="password" name="password" type="password" placeholder="••••••••" required />
+                  <Label htmlFor="password" className="text-zinc-300">Password <span className="text-red-500">*</span></Label>
+                  <div className="relative">
+                    <Input id="password" name="password" type={showPassword ? "text" : "password"} placeholder="••••••••" required />
+                    <div className="absolute inset-y-0 right-0 pr-3 flex items-center gap-2 text-sm leading-5">
+                      <button
+                        type="button"
+                        title="Generate strong password"
+                        onClick={generateStrongPassword}
+                        className="text-zinc-500 hover:text-zinc-300 transition-colors"
+                      >
+                        <Wand2 className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        className="text-zinc-500 hover:text-zinc-300 transition-colors"
+                      >
+                        {showPassword ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
+                      </button>
+                    </div>
+                  </div>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="confirm_password">Confirm Password <span className="text-red-500">*</span></Label>
-                  <Input id="confirm_password" name="confirm_password" type="password" placeholder="••••••••" required />
+                  <Label htmlFor="confirm_password" className="text-zinc-300">Confirm Password <span className="text-red-500">*</span></Label>
+                  <div className="relative">
+                    <Input id="confirm_password" name="confirm_password" type={showPassword ? "text" : "password"} placeholder="••••••••" required />
+                  </div>
                 </div>
               </div>
 
@@ -182,9 +213,9 @@ function RegisterPageContent() {
                   id="terms" 
                   checked={agreed}
                   onChange={(e) => setAgreed(e.target.checked)}
-                  className="mt-1 h-4 w-4 rounded border-zinc-700 bg-zinc-900 text-orange-500 focus:ring-orange-500 focus:ring-offset-black"
+                  className="mt-1 h-4 w-4 rounded border-zinc-700 bg-zinc-900 text-orange-500 focus:ring-orange-500 focus:ring-offset-black cursor-pointer"
                 />
-                <Label htmlFor="terms" className="text-sm text-zinc-400 font-normal leading-relaxed">
+                <Label htmlFor="terms" className="text-sm text-zinc-400 font-normal leading-relaxed cursor-pointer">
                   I agree to the <Link href="/terms" className="text-[#ff6600] hover:underline">Terms of Service</Link> and <Link href="/privacy" className="text-[#ff6600] hover:underline">Privacy Policy</Link>.
                 </Label>
               </div>
@@ -195,14 +226,14 @@ function RegisterPageContent() {
                 </div>
               )}
 
-              <button
+              <ButtonGlow
                 type="submit"
                 disabled={!agreed || loading}
-                className="bg-gradient-to-br relative group/btn from-zinc-200 dark:from-zinc-900 dark:to-zinc-900 to-zinc-200 block dark:bg-zinc-800 w-full text-black dark:text-white rounded-full h-10 font-medium shadow-[0px_1px_0px_0px_#ffffff40_inset,0px_-1px_0px_0px_#ffffff40_inset] dark:shadow-[0px_1px_0px_0px_var(--zinc-800)_inset,0px_-1px_0px_0px_var(--zinc-800)_inset] outline-none hover:cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed mt-4"
+                className="mt-4 w-full"
+                showArrow={false}
               >
-                <span>{loading ? 'Creating...' : 'Create Organization'} &rarr;</span>
-                <BottomGradient />
-              </button>
+                {loading ? 'Creating...' : 'Create Organization'}
+              </ButtonGlow>
             </form>
 
             <div className="mt-6 text-center">
@@ -212,27 +243,27 @@ function RegisterPageContent() {
             </div>
 
             {/* What Happens Next Summary */}
-            <div className="mt-12 pt-8 border-t border-zinc-800">
+            <div className="mt-10 pt-6 border-t border-zinc-800">
               <h3 className="text-sm font-semibold text-zinc-300 mb-4 uppercase tracking-wider">After Registration:</h3>
               <ul className="space-y-3">
-                <li className="flex items-center gap-3 text-sm text-zinc-500">
-                  <div className="w-5 h-5 rounded-full bg-zinc-900 border border-zinc-700 flex items-center justify-center text-xs">1</div>
+                <li className="flex items-center gap-3 text-sm text-zinc-400">
+                  <div className="w-5 h-5 rounded-full bg-zinc-900 border border-zinc-700 flex items-center justify-center text-xs text-orange-400">1</div>
                   Verify your email
                 </li>
-                <li className="flex items-center gap-3 text-sm text-zinc-500">
-                  <div className="w-5 h-5 rounded-full bg-zinc-900 border border-zinc-700 flex items-center justify-center text-xs">2</div>
+                <li className="flex items-center gap-3 text-sm text-zinc-400">
+                  <div className="w-5 h-5 rounded-full bg-zinc-900 border border-zinc-700 flex items-center justify-center text-xs text-orange-400">2</div>
                   Organization approval
                 </li>
-                <li className="flex items-center gap-3 text-sm text-zinc-500">
-                  <div className="w-5 h-5 rounded-full bg-zinc-900 border border-zinc-700 flex items-center justify-center text-xs">3</div>
+                <li className="flex items-center gap-3 text-sm text-zinc-400">
+                  <div className="w-5 h-5 rounded-full bg-zinc-900 border border-zinc-700 flex items-center justify-center text-xs text-orange-400">3</div>
                   Workspace activation
                 </li>
-                <li className="flex items-center gap-3 text-sm text-zinc-500">
-                  <div className="w-5 h-5 rounded-full bg-zinc-900 border border-zinc-700 flex items-center justify-center text-xs">4</div>
+                <li className="flex items-center gap-3 text-sm text-zinc-400">
+                  <div className="w-5 h-5 rounded-full bg-zinc-900 border border-zinc-700 flex items-center justify-center text-xs text-orange-400">4</div>
                   Organization setup
                 </li>
-                <li className="flex items-center gap-3 text-sm text-zinc-500">
-                  <div className="w-5 h-5 rounded-full bg-zinc-900 border border-zinc-700 flex items-center justify-center text-xs">5</div>
+                <li className="flex items-center gap-3 text-sm text-zinc-400">
+                  <div className="w-5 h-5 rounded-full bg-zinc-900 border border-zinc-700 flex items-center justify-center text-xs text-orange-400">5</div>
                   Submit your first AI Agent requirement
                 </li>
               </ul>

@@ -19,6 +19,7 @@ import {
 } from 'framer-motion';
 import { Eye, EyeOff, Wand2 } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
+import { ButtonGlow } from '@/components/ui/ButtonGlow';
 
 // ==================== Input Component ====================
 
@@ -63,7 +64,7 @@ const Input = memo(
         <input
           type={type}
           className={cn(
-            `shadow-input dark:placeholder-text-neutral-600 flex h-10 w-full rounded-md border-none bg-gray-50 px-3 py-2 text-sm text-black transition duration-400 group-hover/input:shadow-none file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-neutral-400 focus-visible:ring-[2px] focus-visible:ring-neutral-400 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 dark:bg-black dark:text-white dark:shadow-[0px_0px_1px_1px_#404040] dark:focus-visible:ring-neutral-600`,
+            `shadow-input flex h-10 w-full rounded-md border border-zinc-800 bg-zinc-900/90 px-3 py-2 text-sm text-white transition duration-400 group-hover/input:shadow-none file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-zinc-500 focus-visible:ring-[2px] focus-visible:ring-orange-500 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 dark:bg-black dark:text-white dark:border-zinc-800 dark:shadow-[0px_0px_1px_1px_#404040] dark:focus-visible:ring-orange-500`,
             className
           )}
           ref={ref}
@@ -135,6 +136,7 @@ const BoxReveal = memo(function BoxReveal({
         initial='hidden'
         animate={mainControls}
         transition={{ duration: duration ?? 0.5, delay: 0.25 }}
+        className="w-full h-full"
       >
         {children}
       </motion.div>
@@ -175,22 +177,19 @@ const Ripple = memo(function Ripple({
 }: RippleProps) {
   return (
     <section
-      className={`absolute inset-0 flex items-center justify-center
-        dark:bg-white/10 bg-neutral-50
-        [mask-image:linear-gradient(to_bottom,black,transparent)]
-        dark:[mask-image:linear-gradient(to_bottom,white,transparent)] ${className}`}
+      className={`absolute inset-0 flex items-center justify-center pointer-events-none z-0
+        [mask-image:linear-gradient(to_bottom,white,transparent)] ${className}`}
     >
       {Array.from({ length: numCircles }, (_, i) => {
         const size = mainCircleSize + i * 70;
         const opacity = mainCircleOpacity - i * 0.03;
         const animationDelay = `${i * 0.06}s`;
         const borderStyle = i === numCircles - 1 ? 'dashed' : 'solid';
-        const borderOpacity = 5 + i * 5;
 
         return (
           <span
             key={i}
-            className='absolute animate-ripple rounded-full bg-foreground/15 border'
+            className='absolute animate-ripple rounded-full bg-orange-500/10 border border-zinc-700/50'
             style={{
               width: `${size}px`,
               height: `${size}px`,
@@ -289,8 +288,8 @@ const TechOrbitDisplay = memo(function TechOrbitDisplay({
   text = 'KantaSwara',
 }: TechnologyOrbitDisplayProps) {
   return (
-    <section className='relative flex h-full w-full flex-col items-center justify-center overflow-hidden rounded-lg'>
-      <span className='pointer-events-none whitespace-pre-wrap bg-gradient-to-b from-orange-500 to-orange-200/80 bg-clip-text text-center text-7xl font-semibold leading-none text-transparent dark:from-[#ff6600] dark:to-[#ff6600]/10'>
+    <section className='relative z-10 flex h-full w-full flex-col items-center justify-center overflow-hidden rounded-lg'>
+      <span className='pointer-events-none whitespace-pre-wrap text-center text-6xl lg:text-7xl font-bold leading-none text-[#ff6600] drop-shadow-[0_0_35px_rgba(255,102,0,0.5)]'>
         {text}
       </span>
 
@@ -414,7 +413,7 @@ const AnimatedForm = memo(function AnimatedForm({
   };
 
   return (
-    <section className='max-md:w-full flex flex-col gap-4 w-96 mx-auto'>
+    <section className='w-full flex flex-col gap-4'>
       <BoxReveal boxColor='var(--skeleton)' duration={0.3}>
         <h2 className='font-bold text-3xl text-neutral-800 dark:text-neutral-200'>
           {header}
@@ -438,15 +437,15 @@ const AnimatedForm = memo(function AnimatedForm({
             width='unset'
           >
             <button
-              className='g-button group/btn bg-transparent w-full rounded-full border h-10 font-medium outline-hidden hover:cursor-pointer'
+              className='relative group/btn flex items-center justify-center space-x-2 px-4 w-full text-zinc-200 rounded-full h-10 font-medium border border-zinc-800 bg-zinc-900 hover:bg-zinc-800 transition-colors cursor-pointer overflow-hidden'
               type='button'
               onClick={onGoogleLogin}
             >
-              <span className='flex items-center justify-center w-full h-full gap-3'>
+              <span className='flex items-center justify-center w-full h-full gap-3 relative z-10'>
                 <Image
                   src='https://cdn1.iconfinder.com/data/icons/google-s-logo/150/Google_Icons-09-512.png'
-                  width={26}
-                  height={26}
+                  width={22}
+                  height={22}
                   alt='Google Icon'
                 />
                 {googleLogin}
@@ -577,13 +576,9 @@ const AnimatedForm = memo(function AnimatedForm({
           duration={0.3}
           overflow='visible'
         >
-          <button
-            className='bg-gradient-to-br relative group/btn from-zinc-200 dark:from-zinc-900 dark:to-zinc-900 to-zinc-200 block dark:bg-zinc-800 w-full text-black dark:text-white rounded-full h-10 font-medium shadow-[0px_1px_0px_0px_#ffffff40_inset,0px_-1px_0px_0px_#ffffff40_inset] dark:shadow-[0px_1px_0px_0px_var(--zinc-800)_inset,0px_-1px_0px_0px_var(--zinc-800)_inset] outline-hidden hover:cursor-pointer'
-            type='submit'
-          >
-            <span>{submitButton} &rarr;</span>
-            <BottomGradient />
-          </button>
+          <ButtonGlow type="submit">
+            {submitButton}
+          </ButtonGlow>
         </BoxReveal>
 
         {textVariantButton && goTo && (
@@ -606,8 +601,10 @@ const AnimatedForm = memo(function AnimatedForm({
 const BottomGradient = () => {
   return (
     <>
-      <span className='group-hover/btn:opacity-100 block transition duration-500 opacity-0 absolute h-px w-full -bottom-px inset-x-0 bg-gradient-to-r from-transparent via-[#ff6600] to-transparent' />
-      <span className='group-hover/btn:opacity-100 blur-sm block transition duration-500 opacity-0 absolute h-px w-1/2 mx-auto -bottom-px inset-x-10 bg-gradient-to-r from-transparent via-[#ff6600] to-transparent' />
+      {/* Layer 1: 1px sharp line */}
+      <span className='group-hover/btn:opacity-100 opacity-0 block transition-opacity duration-500 ease-out absolute h-[1px] w-full bottom-0 inset-x-0 bg-gradient-to-r from-transparent via-[#ff6600] to-transparent' />
+      {/* Layer 2: Blurred ambient glow */}
+      <span className='group-hover/btn:opacity-100 opacity-0 block transition-opacity duration-500 ease-out blur-[8px] absolute h-[4px] w-1/2 mx-auto -bottom-1 inset-x-0 bg-gradient-to-r from-transparent via-orange-500 to-transparent' />
     </>
   );
 };
@@ -643,7 +640,7 @@ const AuthTabs = memo(function AuthTabs({
   handleGoogleLogin,
 }: AuthTabsProps) {
   return (
-    <div className='w-full flex flex-col justify-center items-center'>
+    <div className='w-full flex flex-col justify-center'>
       <AnimatedForm
         {...formFields}
         fieldPerRow={1}

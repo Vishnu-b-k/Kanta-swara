@@ -79,13 +79,13 @@ function LoginPageContent() {
     <div className="flex w-full h-screen bg-black text-white relative overflow-hidden">
       <div className="z-10 flex w-full h-screen items-stretch justify-center">
         {/* Left Side: Tech Orbit Display */}
-        <div className="hidden lg:flex w-1/2 relative justify-center items-center">
+        <div className="hidden lg:flex w-1/2 relative justify-center items-center overflow-hidden bg-zinc-950">
           <Ripple />
           <TechOrbitDisplay iconsArray={[]} text="KantaSwara" />
         </div>
 
         {/* Right Side: Auth Form */}
-        <div className="w-full lg:w-1/2 flex justify-center p-6 md:p-12 overflow-y-auto">
+        <div className="w-full lg:w-1/2 h-screen flex justify-center p-6 md:p-12 overflow-y-auto">
           <div className="w-full max-w-sm relative z-20 my-auto">
              <AuthTabs 
                 formFields={formFields} 
@@ -94,7 +94,7 @@ function LoginPageContent() {
                 handleGoogleLogin={handleGoogleLogin}
              />
              <div className="mt-8 text-center">
-                <button onClick={() => router.push('/register')} className="text-sm text-blue-500 hover:underline">
+                <button onClick={() => router.push('/register')} className="text-sm text-[#ff6600] hover:underline cursor-pointer">
                   Don&apos;t have an account? Create one
                 </button>
              </div>
