@@ -87,6 +87,15 @@ export default function OrganizationPage() {
             
             <div className="space-y-2">
               <label className="block text-sm font-medium text-[var(--color-text-primary)]">
+                Slug (URL Identifier)
+              </label>
+              <div className="px-4 py-2.5 bg-[var(--color-bg-base)] border border-[var(--color-border-default)] rounded-xl text-[var(--color-text-secondary)] bg-opacity-50 cursor-not-allowed">
+                {organization?.slug || 'kantaswara-hq'}
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <label className="block text-sm font-medium text-[var(--color-text-primary)]">
                 Current Plan
               </label>
               <div className="px-4 py-2.5 bg-[var(--color-bg-base)] border border-[var(--color-border-default)] rounded-xl text-[var(--color-text-secondary)] bg-opacity-50 cursor-not-allowed capitalize">
@@ -95,6 +104,50 @@ export default function OrganizationPage() {
               <p className="text-xs text-[var(--color-text-muted)] mt-1">
                 Plan upgrades are managed via the billing dashboard.
               </p>
+            </div>
+
+            <div className="grid grid-cols-2 gap-6">
+              <div className="space-y-2">
+                <label className="block text-sm font-medium text-[var(--color-text-primary)]">
+                  Max Agents
+                </label>
+                <div className="px-4 py-2.5 bg-[var(--color-bg-base)] border border-[var(--color-border-default)] rounded-xl text-[var(--color-text-secondary)] bg-opacity-50 cursor-not-allowed">
+                  {organization?.max_agents ?? 0}
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <label className="block text-sm font-medium text-[var(--color-text-primary)]">
+                  Max Concurrent Calls
+                </label>
+                <div className="px-4 py-2.5 bg-[var(--color-bg-base)] border border-[var(--color-border-default)] rounded-xl text-[var(--color-text-secondary)] bg-opacity-50 cursor-not-allowed">
+                  {organization?.max_concurrent_calls ?? 0}
+                </div>
+              </div>
+            </div>
+            
+            <div className="grid grid-cols-2 gap-6">
+              <div className="space-y-2">
+                <label className="block text-sm font-medium text-[var(--color-text-primary)]">
+                  Account Status
+                </label>
+                <div className="px-4 py-2.5 bg-[var(--color-bg-base)] border border-[var(--color-border-default)] rounded-xl text-[var(--color-text-secondary)] bg-opacity-50 cursor-not-allowed">
+                  {organization?.is_active ? (
+                    <span className="text-emerald-500 font-medium">Active</span>
+                  ) : (
+                    <span className="text-red-500 font-medium">Inactive</span>
+                  )}
+                </div>
+              </div>
+              
+              <div className="space-y-2">
+                <label className="block text-sm font-medium text-[var(--color-text-primary)]">
+                  Created At
+                </label>
+                <div className="px-4 py-2.5 bg-[var(--color-bg-base)] border border-[var(--color-border-default)] rounded-xl text-[var(--color-text-secondary)] bg-opacity-50 cursor-not-allowed">
+                  {organization?.created_at ? new Date(organization.created_at).toLocaleDateString() : 'N/A'}
+                </div>
+              </div>
             </div>
 
             <div className="pt-4 flex justify-end">

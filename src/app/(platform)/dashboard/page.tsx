@@ -155,9 +155,15 @@ export default async function DashboardPage() {
           <Link href="/requests/new" className="flex items-center gap-2 bg-[#ff6600] hover:bg-[#ff6600]/90 text-white text-sm font-medium px-4 py-2 rounded-xl transition-colors shadow-sm">
             <Plus className="w-4 h-4" /> Request AI Agent
           </Link>
-          <button className="flex items-center gap-2 bg-[var(--color-bg-surface)] hover:bg-[var(--color-bg-subtle)] border border-[var(--color-border-default)] text-[var(--color-text-primary)] text-sm font-medium px-4 py-2 rounded-xl transition-colors">
-            <PlayCircle className="w-4 h-4 text-[#ff6600]" /> Start Demo Call
-          </button>
+          <Link 
+            href="/demo"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center gap-2 bg-[var(--color-bg-surface)] hover:bg-[var(--color-bg-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ff6600] focus-visible:ring-offset-1 focus-visible:ring-offset-[var(--color-bg-base)] border border-[var(--color-border-default)] text-[var(--color-text-primary)] text-sm font-medium px-4 py-2 rounded-xl transition-colors"
+            aria-label="Start Demo Call"
+          >
+            <PlayCircle className="w-4 h-4 text-[#ff6600]" aria-hidden="true" /> Start Demo Call
+          </Link>
         </div>
       </div>
 
