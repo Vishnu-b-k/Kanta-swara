@@ -3,13 +3,14 @@
 
 import { useState, useEffect } from 'react';
 import { toast } from 'sonner';
-import { Building, Save, Loader2 } from 'lucide-react';
+import { Building, Save, Loader2, Briefcase } from 'lucide-react';
 import { useOrganization } from '@/hooks/useOrganization';
 import { useAuth } from '@/hooks/useAuth';
 
 export default function OrganizationPage() {
   const { organization, isLoading, updateOrganization } = useOrganization();
   const { refreshProfile } = useAuth();
+  const settings = (organization?.settings ?? {}) as any;
   const [name, setName] = useState('');
   const [isSaving, setIsSaving] = useState(false);
 
@@ -47,7 +48,7 @@ export default function OrganizationPage() {
   }
 
   return (
-    <div className="space-y-8 max-w-3xl">
+    <div className="space-y-8 w-full">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
@@ -161,6 +162,83 @@ export default function OrganizationPage() {
               </button>
             </div>
           </form>
+        </div>
+      </div>
+
+      {/* Business Profile Section */}
+      <div className="bg-[var(--color-bg-surface)] border border-[var(--color-border-default)] shadow-sm rounded-2xl overflow-hidden mt-8">
+        <div className="p-6 border-b border-[var(--color-border-default)] flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-[var(--color-primary-subtle)] flex items-center justify-center">
+            <Briefcase className="w-5 h-5 text-[var(--color-primary)]" />
+          </div>
+          <div>
+            <h2 className="text-lg font-bold text-[var(--color-text-primary)]">Business Profile</h2>
+            <p className="text-sm text-[var(--color-text-muted)]">Information provided during onboarding.</p>
+          </div>
+        </div>
+        <div className="p-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="space-y-2">
+              <label className="block text-sm font-medium text-[var(--color-text-primary)]">Business Domain</label>
+              <div className="px-4 py-2.5 bg-[var(--color-bg-base)] border border-[var(--color-border-default)] rounded-xl text-[var(--color-text-secondary)] bg-opacity-50 cursor-not-allowed">
+                {settings?.business_profile?.business_domain || 'N/A'}
+              </div>
+            </div>
+            <div className="space-y-2">
+              <label className="block text-sm font-medium text-[var(--color-text-primary)]">Company Website</label>
+              <div className="px-4 py-2.5 bg-[var(--color-bg-base)] border border-[var(--color-border-default)] rounded-xl text-[var(--color-text-secondary)] bg-opacity-50 cursor-not-allowed truncate" title={settings?.business_profile?.company_website}>
+                {settings?.business_profile?.company_website || 'N/A'}
+              </div>
+            </div>
+            <div className="space-y-2">
+              <label className="block text-sm font-medium text-[var(--color-text-primary)]">Contact Number</label>
+              <div className="px-4 py-2.5 bg-[var(--color-bg-base)] border border-[var(--color-border-default)] rounded-xl text-[var(--color-text-secondary)] bg-opacity-50 cursor-not-allowed">
+                {settings?.business_profile?.business_contact_number || 'N/A'}
+              </div>
+            </div>
+            <div className="space-y-2">
+              <label className="block text-sm font-medium text-[var(--color-text-primary)]">Location</label>
+              <div className="px-4 py-2.5 bg-[var(--color-bg-base)] border border-[var(--color-border-default)] rounded-xl text-[var(--color-text-secondary)] bg-opacity-50 cursor-not-allowed">
+                {[settings?.business_profile?.city, settings?.business_profile?.state_province, settings?.business_profile?.country].filter(Boolean).join(', ') || 'N/A'}
+              </div>
+            </div>
+            <div className="space-y-2">
+              <label className="block text-sm font-medium text-[var(--color-text-primary)]">Timezone</label>
+              <div className="px-4 py-2.5 bg-[var(--color-bg-base)] border border-[var(--color-border-default)] rounded-xl text-[var(--color-text-secondary)] bg-opacity-50 cursor-not-allowed">
+                {settings?.business_profile?.timezone || 'N/A'}
+              </div>
+            </div>
+            <div className="space-y-2">
+              <label className="block text-sm font-medium text-[var(--color-text-primary)]">Company Size</label>
+              <div className="px-4 py-2.5 bg-[var(--color-bg-base)] border border-[var(--color-border-default)] rounded-xl text-[var(--color-text-secondary)] bg-opacity-50 cursor-not-allowed">
+                {settings?.business_profile?.company_size || 'N/A'}
+              </div>
+            </div>
+            <div className="space-y-2">
+              <label className="block text-sm font-medium text-[var(--color-text-primary)]">Monthly Call Volume</label>
+              <div className="px-4 py-2.5 bg-[var(--color-bg-base)] border border-[var(--color-border-default)] rounded-xl text-[var(--color-text-secondary)] bg-opacity-50 cursor-not-allowed">
+                {settings?.business_profile?.monthly_call_volume || 'N/A'}
+              </div>
+            </div>
+            <div className="space-y-2">
+              <label className="block text-sm font-medium text-[var(--color-text-primary)]">Primary Use Case</label>
+              <div className="px-4 py-2.5 bg-[var(--color-bg-base)] border border-[var(--color-border-default)] rounded-xl text-[var(--color-text-secondary)] bg-opacity-50 cursor-not-allowed">
+                {settings?.business_profile?.primary_use_case || 'N/A'}
+              </div>
+            </div>
+            <div className="col-span-1 md:col-span-2 space-y-2">
+              <label className="block text-sm font-medium text-[var(--color-text-primary)]">Business Description</label>
+              <div className="px-4 py-2.5 bg-[var(--color-bg-base)] border border-[var(--color-border-default)] rounded-xl text-[var(--color-text-secondary)] bg-opacity-50 cursor-not-allowed min-h-[5rem]">
+                {settings?.business_profile?.business_description || 'N/A'}
+              </div>
+            </div>
+            <div className="col-span-1 md:col-span-2 space-y-2">
+              <label className="block text-sm font-medium text-[var(--color-text-primary)]">Additional Requirements</label>
+              <div className="px-4 py-2.5 bg-[var(--color-bg-base)] border border-[var(--color-border-default)] rounded-xl text-[var(--color-text-secondary)] bg-opacity-50 cursor-not-allowed min-h-[5rem]">
+                {settings?.business_profile?.additional_requirements || 'N/A'}
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>

@@ -3,7 +3,7 @@ import { supabaseAdmin } from '@server/lib/supabase/admin';
 import { Search, Filter, Building2, Plus, Users, Mail } from 'lucide-react';
 import Link from 'next/link';
 import DeleteOrganizationButton from './DeleteOrganizationButton';
-import ApprovalButtons from './ApprovalButtons';
+import ReviewModal from './ReviewModal';
 
 export const metadata = {
   title: 'Organizations — Super Admin',
@@ -21,6 +21,7 @@ async function getOrganizations(statusFilter: string) {
       status,
       approval_status,
       created_at,
+      settings,
       profiles (id, full_name, email, role)
     `)
     .order('created_at', { ascending: false });
@@ -187,7 +188,7 @@ export default async function OrganizationsPage({
                   </td>
                   <td className="px-6 py-4">
                     {org.status === 'pending_approval' ? (
-                      <ApprovalButtons organizationId={org.id} />
+                      <ReviewModal organization={org} />
                     ) : (
                       <div className="flex justify-end">
                         <DeleteOrganizationButton organizationId={org.id} organizationName={org.name} />

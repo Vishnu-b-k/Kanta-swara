@@ -24,6 +24,7 @@ import { Integrations } from '@/features/landing/components/Integrations';
 import { EnterpriseFeatures } from '@/features/landing/components/EnterpriseFeatures';
 import { FAQ } from '@/features/landing/components/FAQ';
 import { Footer } from '@/features/landing/components/Footer';
+import { UseCases } from '@/features/landing/components/UseCases';
 import SonicWaveformHero from '@/components/ui/sonic-waveform';
 import styles from './page.module.css';
 
@@ -171,6 +172,11 @@ export default function LandingPage() {
         {/* ============================================
             10. INTEGRATIONS (Removed)
             ============================================ */}
+
+        {/* ============================================
+            2. USE CASES
+            ============================================ */}
+        <UseCases />
 
         {/* ============================================
             11. ENTERPRISE FEATURES

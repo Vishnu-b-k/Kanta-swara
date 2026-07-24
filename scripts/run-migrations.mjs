@@ -8,7 +8,15 @@ import { readFileSync } from 'fs';
 import { resolve } from 'path';
 
 // ── Load env ────────────────────────────────────────────────────────────────
-const envFile = readFileSync(resolve(process.cwd(), '.env.local'), 'utf-8');
+import { existsSync } from 'fs';
+const envPath = resolve(process.cwd(), '.env.local');
+if (!existsSync(envPath)) {
+  console.error('❌ Error: .env.local file is missing.');
+  console.error('👉 Please copy .env.local.example to .env.local and fill in your actual values.');
+  process.exit(1);
+}
+
+const envFile = readFileSync(envPath, 'utf-8');
 const env = Object.fromEntries(
   envFile
     .split('\n')
@@ -21,7 +29,7 @@ const env = Object.fromEntries(
 
 const PROJECT_REF = env.NEXT_PUBLIC_SUPABASE_URL?.match(/https:\/\/([^.]+)\./)?.[1];
 const SERVICE_ROLE_KEY = env.SUPABASE_SERVICE_ROLE_KEY;
-const TARGET_EMAIL = process.env.ADMIN_EMAIL || 'smartcitycms@gmail.com';
+const TARGET_EMAIL = env.ADMIN_EMAIL || process.env.ADMIN_EMAIL || 'smartcitycms@gmail.com';
 
 if (!PROJECT_REF || !SERVICE_ROLE_KEY) {
   console.error('❌ Missing NEXT_PUBLIC_SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY in .env.local');
@@ -90,6 +98,16 @@ const MIGRATIONS = [
   { file: 'supabase/migrations/004_storage_buckets.sql',label: 'Migration 004: Storage buckets' },
   { file: 'supabase/migrations/005_set_super_admin.sql',label: 'Migration 005: Set super admin' },
   { file: 'supabase/migrations/006_billing_schema.sql', label: 'Migration 006: Billing schema' },
+  { file: 'supabase/migrations/007_fix_superadmin_trigger.sql', label: 'Migration 007: Fix super admin trigger' },
+  { file: 'supabase/migrations/008_update_trigger_b2b.sql', label: 'Migration 008: Update trigger for B2B status' },
+  { file: 'supabase/migrations/010_update_trigger_business_profile.sql', label: 'Migration 010: Update trigger with business profile' },
+  { file: 'supabase/migrations/011_billing_plans_schema_alignment.sql', label: 'Migration 011: Align billing plans schema' },
+  { file: 'supabase/migrations/012_employee_schema.sql', label: 'Migration 012: Employee console schema' },
+  { file: 'supabase/migrations/20260720000000_super_admin_schema.sql', label: 'Migration 20260720_00: Super admin platform schema' },
+  { file: 'supabase/migrations/20260721000000_ai_agent_builder.sql', label: 'Migration 20260721_00: AI agent builder schema' },
+  { file: 'supabase/migrations/20260724000000_custom_jwt_claims.sql', label: 'Migration 20260724_00: Custom JWT claims hook' },
+  { file: 'supabase/migrations/20260724000001_rls_policies.sql', label: 'Migration 20260724_01: RLS policies enablement' },
+  { file: 'supabase/migrations/20260724000002_billing_enhancement.sql', label: 'Migration 20260724_02: Billing enhancement & sequences' },
 ];
 
 async function main() {

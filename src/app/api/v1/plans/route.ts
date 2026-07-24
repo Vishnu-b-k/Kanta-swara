@@ -27,12 +27,14 @@ export async function POST(req: Request) {
     const body = await req.json();
     
     // Validate body...
-    const { name, priceMonthly, maxAgents, includedMinutes, maxTeamMembers, storageLimitGB, apiRateLimit, supportLevel, overageRatePerMin } = body;
+    const { name, displayName, priceMonthly, implementationFee, maxAgents, includedMinutes, maxTeamMembers, storageLimitGB, apiRateLimit, supportLevel, overageRatePerMin } = body;
 
     const newPlan = await prisma.subscriptionPlan.create({
       data: {
         name,
+        displayName: displayName || name,
         priceMonthly,
+        implementationFee: implementationFee || 0,
         maxAgents,
         includedMinutes,
         maxTeamMembers,

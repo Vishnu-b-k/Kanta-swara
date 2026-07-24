@@ -2,7 +2,7 @@
 
 import { createClient } from '@server/lib/supabase/server';
 
-export async function createOrgAndProfile(fullName: string, orgName: string) {
+export async function createOrgAndProfile(fullName: string, orgName: string, businessProfile: any = {}) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
@@ -51,8 +51,10 @@ export async function createOrgAndProfile(fullName: string, orgName: string) {
     .insert({
       name: orgName,
       slug: orgSlug,
-      status: 'pending',
       is_active: false,
+      status: 'pending_approval',
+      approval_status: 'pending',
+      settings: { business_profile: businessProfile }
     })
     .select('id')
     .single();

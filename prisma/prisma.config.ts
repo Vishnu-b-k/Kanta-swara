@@ -13,10 +13,6 @@ dotenv.config({ path: '.env.local' });
  */
 export default defineConfig({
   datasource: {
-    url: process.env.DATABASE_URL!,
-    // Uncomment for Prisma Migrate (requires direct connection, not pooler):
-    // migrate: {
-    //   url: process.env.DIRECT_URL!,
-    // },
+    url: process.env.DIRECT_URL || process.env.DATABASE_URL!,
   },
 });

@@ -9,23 +9,32 @@ export const metadata = {
 };
 
 async function getPlatformStats() {
-  const [orgsRes, usersRes, agentsRes, callsRes] = await Promise.all([
+  const [orgsRes, usersRes, agentsRes, callsRes, activeSubs] = await Promise.all([
     supabaseAdmin.from('organizations').select('id, name, slug, plan, is_active, created_at', { count: 'exact' }),
     supabaseAdmin.from('profiles').select('id, full_name, email, role, is_active, created_at, organization_id', { count: 'exact' }),
     supabaseAdmin.from('agents').select('id, status', { count: 'exact' }),
     supabaseAdmin.from('conversations').select('id, duration_seconds', { count: 'exact' }),
+    // Using Prisma for billing data
+    import('@server/lib/prisma').then(m => m.prisma.organizationSubscription.findMany({
+      where: { status: 'active' },
+      include: { plan: true },
+    }))
   ]);
 
   const orgs = orgsRes.data ?? [];
   const activeOrgs = orgs.filter(o => o.is_active).length;
   
+  const monthlyRevenue = activeSubs.reduce((sum, sub) => {
+    return sum + Number(sub.customMonthlyPrice || sub.plan.priceMonthly);
+  }, 0);
+
   return {
     totalOrgs: orgsRes.count ?? 0,
     activeOrgs,
     totalUsers: usersRes.count ?? 0,
     totalAgents: agentsRes.count ?? 0,
     totalCalls: callsRes.count ?? 0,
-    monthlyRevenue: activeOrgs * 299, // placeholder calc
+    monthlyRevenue,
   };
 }
 

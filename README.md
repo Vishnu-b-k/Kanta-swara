@@ -1,34 +1,104 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# KantaSwara — The Voice of Intelligent Business
 
-## Getting Started
+KantaSwara is an enterprise platform for intelligent voice operations: workflow-controlled conversations, multi-tenant isolation, real-time analytics, and automatic database provisioning.
 
-First, run the development server:
+This repository is optimized for deterministic, cross-environment reproducibility. Every developer gets the exact same UI, state, and runtime behavior out-of-the-box.
 
+---
+
+## 🛠️ Prerequisites
+
+* **Node.js**: `v20.x` or `v22.x` (LTS recommended)
+* **Package Manager**: `npm` (default)
+* **Database**: PostgreSQL (Supabase recommended)
+* **Supabase Account**: Required for OAuth features, storage buckets, and user authentication hooks.
+
+---
+
+## 🚀 Quick Start Guide
+
+### 1. Clone the Repository
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+git clone <repository-url>
+cd kantaswara
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### 2. Install Dependencies
+This will automatically generate the local Prisma Client on completion via `postinstall` hook.
+```bash
+npm install
+```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### 3. Configure Environment Variables
+Copy the template and fill in your Supabase project credentials and database URLs.
+```bash
+cp .env.local.example .env.local
+```
 
-## Learn More
+> [!IMPORTANT]
+> Make sure `DATABASE_URL` uses transaction pooling (port 6543) and `DIRECT_URL` points to direct connections (port 5432) for running migrations.
 
-To learn more about Next.js, take a look at the following resources:
+### 4. Database Setup & Seeding
+Apply all migrations sequentially and seed the database state:
+```bash
+# Apply SQL migrations and seed the super admin
+npm run db:migrate
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+# Seed billing subscription plans, invoices, and organizations
+npm run db:seed
+```
+*Alternatively, run both setup steps at once:*
+```bash
+npm run db:setup
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### 5. Promote a User to Admin
+After registering an account on the client (`http://localhost:3000/register`), promote them to organization admin:
+```bash
+# Promotes the user specified in your .env.local under ADMIN_EMAIL
+npm run db:seed-admin
+```
 
-## Deploy on Vercel
+### 6. Start the Development Server
+```bash
+npm run dev
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+---
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## 📋 Environment Variable Validation
+
+The project employs boot-time validation checks for dev and build runs. If `.env.local` is missing, or keys contain default placeholders (like `[project-ref]`, `[password]`), the startup process halts with instructions.
+
+| Key | Description | Scope |
+|---|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase endpoint | Client & Server |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Client-side anon key | Client & Server |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server-side admin bypass key | Server Only |
+| `SUPABASE_JWT_SECRET` | Custom token signature verify | Server Only |
+| `DATABASE_URL` | Prisma pooling connection (port 6543) | Server Only |
+| `DIRECT_URL` | Prisma migration direct connection (port 5432) | Server Only |
+| `NEXT_PUBLIC_APP_URL` | Local deployment base url | Client & Server |
+| `NEXT_PUBLIC_API_URL` | Local API endpoint | Client & Server |
+
+---
+
+## 🔧 Useful Scripts
+
+* `npm run dev`: Runs Next.js dev server (with boot environment validation).
+* `npm run build`: Builds Next.js production bundles (with environment validation).
+* `npm run lint`: Analyzes code syntax using ESLint.
+* `npm run db:generate`: Regenerates local Prisma Client assets manually.
+* `npm run db:migrate`: Deploys Supabase schema migrations.
+* `npm run db:seed`: Populates initial billing plans, subscriptions, and invoices.
+* `npm run db:seed-admin`: Promotes the registered `ADMIN_EMAIL` to super admin status.
+
+---
+
+## 🧪 CI/CD Checks
+
+Pull Requests are validated with automated checks that enforce consistency:
+1. **Linting**: Checks syntax rules (`npm run lint`).
+2. **Type-Safety**: Compiles the typescript tree to check annotations (`npx tsc --noEmit`).
+3. **Environment Checks**: Bootstraps test environment configuration checks.
+4. **Build Verification**: Pre-builds production artifacts (`npm run build`) to ensure successful bundler compilation.

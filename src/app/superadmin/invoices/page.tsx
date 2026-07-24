@@ -22,18 +22,16 @@ async function getInvoices() {
 
 const STATUS_BADGE: Record<string, string> = {
   paid: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
-  open: 'bg-blue-500/10 text-blue-400 border-blue-500/20',
-  draft: 'bg-neutral-500/10 text-neutral-400 border-neutral-500/20',
+  partially_paid: 'bg-blue-500/10 text-blue-400 border-blue-500/20',
+  pending: 'bg-neutral-500/10 text-neutral-400 border-neutral-500/20',
   overdue: 'bg-red-500/10 text-red-400 border-red-500/20',
-  void: 'bg-neutral-500/10 text-neutral-500 border-neutral-500/20 line-through',
-  uncollectible: 'bg-orange-500/10 text-orange-400 border-orange-500/20',
 };
 
 export default async function InvoicesPage() {
   const invoices = await getInvoices();
   
-  const totalCollected = invoices.filter(i => i.status === 'paid').reduce((sum, inv) => sum + Number(inv.totalAmount), 0);
-  const totalOutstanding = invoices.filter(i => i.status === 'open' || i.status === 'overdue').reduce((sum, inv) => sum + Number(inv.totalAmount), 0);
+  const totalCollected = invoices.reduce((sum, inv) => sum + Number(inv.paidAmount), 0);
+  const totalOutstanding = invoices.reduce((sum, inv) => sum + Number(inv.balanceDue), 0);
 
   return (
     <div className="space-y-6">
@@ -54,14 +52,14 @@ export default async function InvoicesPage() {
             <h3 className="text-sm font-medium text-[var(--color-text-secondary)]">Total Collected (All Time)</h3>
             <CheckCircle2 size={16} className="text-emerald-500" />
           </div>
-          <p className="text-3xl font-bold text-[var(--color-text-primary)]">${totalCollected.toLocaleString()}</p>
+          <p className="text-3xl font-bold text-[var(--color-text-primary)]">₹{totalCollected.toLocaleString()}</p>
         </div>
         <div className="bg-[var(--color-bg-surface)] border border-[var(--color-border-default)] rounded-xl p-5 shadow-sm">
           <div className="flex items-center justify-between mb-2">
             <h3 className="text-sm font-medium text-[var(--color-text-secondary)]">Total Outstanding</h3>
             <AlertCircle size={16} className="text-orange-500" />
           </div>
-          <p className="text-3xl font-bold text-[var(--color-text-primary)]">${totalOutstanding.toLocaleString()}</p>
+          <p className="text-3xl font-bold text-[var(--color-text-primary)]">₹{totalOutstanding.toLocaleString()}</p>
         </div>
       </div>
 
@@ -110,13 +108,13 @@ export default async function InvoicesPage() {
                   <div className="text-xs text-[var(--color-text-muted)] mt-0.5">{inv.organization?.slug}</div>
                 </td>
                 <td className="px-6 py-4 text-sm text-[var(--color-text-primary)] font-medium">
-                  ${Number(inv.totalAmount).toLocaleString()}
+                  ₹{Number(inv.totalAmount).toLocaleString()}
                 </td>
                 <td className="px-6 py-4">
                   <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border capitalize ${
-                    STATUS_BADGE[inv.status] ?? STATUS_BADGE.draft
+                    STATUS_BADGE[inv.paymentStatus] ?? STATUS_BADGE.pending
                   }`}>
-                    {inv.status}
+                    {inv.paymentStatus.replace('_', ' ')}
                   </span>
                 </td>
                 <td className="px-6 py-4 text-sm text-[var(--color-text-secondary)]">

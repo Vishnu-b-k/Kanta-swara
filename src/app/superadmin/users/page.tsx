@@ -2,6 +2,7 @@ import React from 'react';
 import { supabaseAdmin } from '@server/lib/supabase/admin';
 import { Search, Filter, MoreVertical, User, ShieldAlert, Key } from 'lucide-react';
 import Link from 'next/link';
+import DeleteUserButton from './DeleteUserButton';
 
 export const metadata = {
   title: 'Users — Super Admin',
@@ -126,9 +127,7 @@ export default async function UsersPage() {
                   </div>
                 </td>
                 <td className="px-6 py-4 text-right">
-                  <button className="p-2 text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] transition-colors rounded-lg hover:bg-[var(--color-border-default)] opacity-0 group-hover:opacity-100">
-                    <MoreVertical size={16} />
-                  </button>
+                  <DeleteUserButton userId={user.id} userName={user.full_name || user.email} />
                 </td>
               </tr>
             ))}

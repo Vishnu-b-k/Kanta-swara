@@ -5,11 +5,18 @@
  */
 
 import { createClient } from '@supabase/supabase-js';
-import { readFileSync } from 'fs';
+import { readFileSync, existsSync } from 'fs';
 import { resolve } from 'path';
 
 // Read .env.local manually
-const envFile = readFileSync(resolve(process.cwd(), '.env.local'), 'utf-8');
+const envPath = resolve(process.cwd(), '.env.local');
+if (!existsSync(envPath)) {
+  console.error('❌ Error: .env.local file is missing.');
+  console.error('👉 Please copy .env.local.example to .env.local and fill in your actual values.');
+  process.exit(1);
+}
+
+const envFile = readFileSync(envPath, 'utf-8');
 const env = Object.fromEntries(
   envFile
     .split('\n')
@@ -26,7 +33,7 @@ const supabase = createClient(
   { auth: { autoRefreshToken: false, persistSession: false } }
 );
 
-const TARGET_EMAIL = process.env.ADMIN_EMAIL || 'smartcitycms@gmail.com';
+const TARGET_EMAIL = env.ADMIN_EMAIL || process.env.ADMIN_EMAIL || 'smartcitycms@gmail.com';
 
 async function main() {
   console.log('🔍 Looking up user:', TARGET_EMAIL);

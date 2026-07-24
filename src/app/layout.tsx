@@ -29,6 +29,19 @@ export default function RootLayout({
   return (
     <html lang="en" data-theme="light" data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{
+          __html: `
+            try {
+              const theme = localStorage.getItem('ks-theme') || 'light';
+              document.documentElement.setAttribute('data-theme', theme);
+              if (theme === 'dark') {
+                document.documentElement.classList.add('dark');
+              } else {
+                document.documentElement.classList.remove('dark');
+              }
+            } catch (_) {}
+          `
+        }} />
         <link
           rel="preload"
           href="/fonts/MonaSans-Variable.woff2"

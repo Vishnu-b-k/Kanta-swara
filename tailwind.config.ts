@@ -28,13 +28,13 @@ const config: Config = {
         ].join(", "),
       },
       animation: {
-        ripple: "ripple 2s ease calc(var(--i, 0) * 0.2s) infinite",
+        ripple: "ripple 4s ease calc(var(--i, 0) * 0.2s) infinite",
         orbit: "orbit calc(var(--duration) * 1s) linear infinite",
       },
       keyframes: {
         ripple: {
-          "0%, 100%": { transform: "translate(-50%, -50%) scale(1)" },
-          "50%": { transform: "translate(-50%, -50%) scale(0.9)" },
+          "0%, 100%": { transform: "translate(-50%, -50%) scale(0.9)" },
+          "50%": { transform: "translate(-50%, -50%) scale(1.15)" },
         },
         orbit: {
           "0%": {

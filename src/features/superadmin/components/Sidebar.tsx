@@ -24,6 +24,7 @@ const NAV_ITEMS = [
   { name: 'Platform Overview', href: '/superadmin/dashboard', icon: LayoutDashboard },
   { name: 'Organizations', href: '/superadmin/organizations', icon: Building2 },
   { name: 'Agent Requests', href: '/superadmin/requests', icon: ClipboardList },
+  { name: 'Quotations', href: '/superadmin/quotations', icon: ClipboardList },
   { name: 'Subscriptions', href: '/superadmin/subscriptions', icon: CreditCard },
   { name: 'Invoices', href: '/superadmin/invoices', icon: Receipt },
   { name: 'User Directory', href: '/superadmin/users', icon: Users },
